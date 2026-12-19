@@ -1,0 +1,17 @@
+@model HavayoluFormViewModel
+@{
+    ViewData["Title"] = "Havayolu Güncelle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="form-section">
+            <h5><i class="bi bi-pencil-square me-2"></i>Havayolunu güncelle</h5>
+            <partial name="_HavayoluForm" model="Model" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -53,6 +53,8 @@
     @await RenderSectionAsync("Ust", required: false)
 
     <main role="main" class="container py-4">
+        @Html.AntiForgeryToken()      @* AJAX istekleri token'ı bu gizli alandan okur (site.js) *@
+        <div id="ajaxBildirim"></div>  @* AJAX sonuç mesajları buraya yazılır *@
         <partial name="_Bildirimler" />
         @RenderBody()
     </main>

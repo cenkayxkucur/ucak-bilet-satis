@@ -20,6 +20,7 @@ else
                 <th>Ad</th>
                 <th>IATA</th>
                 <th class="text-end">Uçuş sayısı</th>
+                <th class="text-end">İşlemler</th>
             </tr>
         </thead>
         <tbody>
@@ -29,6 +30,17 @@ else
                     <td>@h.Ad</td>
                     <td><span class="badge text-bg-secondary">@h.IataKodu</span></td>
                     <td class="text-end">@h.UcusSayisi</td>
+                    <td class="text-end">
+                        <a asp-action="Guncelle" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary" title="Güncelle">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        @* Silme düğmesi bilerek her satırda açık: uçuşu olan havayolunda DB'nin reddettiğini (409) göstermek için.
+                           data-url ve data-ad değerlerini site.js'teki genel silme kodu okur. *@
+                        <button type="button" class="btn btn-sm btn-outline-danger js-sil" title="Sil"
+                                data-url="@Url.Action("Sil", new { id = h.Id })" data-ad="@h.Ad">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
                 </tr>
             }
         </tbody>

@@ -7,31 +7,11 @@
     <div class="col-md-6">
         <div class="form-section">
             <h5><i class="bi bi-plus-circle me-2"></i>Yeni havayolu</h5>
-
-            @* asp-action formun POST adresini üretir; form tag helper anti-forgery token'ı GİZLİ ALAN olarak ekler *@
-            <form asp-action="Ekle" method="post">
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                <div class="mb-3">
-                    <label asp-for="Ad" class="form-label"></label>   @* metni [Display]'den alır *@
-                    <input asp-for="Ad" class="form-control" />       @* data-val-* kurallarını üretir *@
-                    <span asp-validation-for="Ad" class="text-danger small"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="IataKodu" class="form-label"></label>
-                    <input asp-for="IataKodu" class="form-control text-uppercase" maxlength="2" />
-                    <span asp-validation-for="IataKodu" class="text-danger small"></span>
-                </div>
-
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Kaydet</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
-            </form>
+            <partial name="_HavayoluForm" model="Model" />
         </div>
     </div>
 </div>
 
 @section Scripts {
-    @* jQuery Validation + Unobtrusive: data-val-* kurallarını tarayıcıda çalıştırır (JS #8) *@
     <partial name="_ValidationScriptsPartial" />
 }

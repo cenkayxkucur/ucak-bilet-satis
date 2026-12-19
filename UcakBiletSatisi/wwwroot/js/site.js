@@ -1,4 +1,37 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿// =====================================================================
+// site.js — tüm sayfalarda yüklenen ortak JavaScript (jQuery)
+// =====================================================================
 
-// Write your JavaScript code.
+// 1) Tüm jQuery AJAX isteklerine anti-forgery token BAŞLIĞI ekle.
+//    Sunucudaki global filtre POST isteklerinde bunu bekler; tek yerde ayarlandığı için unutulamaz.
+$(function () {
+    const token = $('input[name="__RequestVerificationToken"]').first().val();
+    $.ajaxSetup({ headers: { 'RequestVerificationToken': token } });
+});
+
+// 2) Sayfa yenilenmeden mesaj göster (TempData'nın AJAX karşılığı).
+//    .text(): sunucudan gelen metin HTML olarak YORUMLANMAZ → XSS olmaz.
+function bildirimGoster(tur, mesaj) {
+    const $kutu = $('<div>', { 'class': `alert alert-${tur} alert-dismissible fade show`, role: 'alert' })
+        .text(mesaj)
+        .append($('<button>', { type: 'button', 'class': 'btn-close', 'data-bs-dismiss': 'alert', 'aria-label': 'Kapat' }));
+    $('#ajaxBildirim').empty().append($kutu);
+}
+
+// 3) Genel silme düğmesi (JS #6): <button class="js-sil" data-url="..." data-ad="...">
+//    $(document).on(...) = olay devretme: sonradan eklenen düğmeler de çalışır.
+$(document).on('click', '.js-sil', function () {
+    const $dugme = $(this);
+    if (!confirm(`"${$dugme.data('ad')}" silinsin mi?`)) return;
+
+    $dugme.prop('disabled', true);                       // çift tıklamayı engelle
+    $.ajax({ url: $dugme.data('url'), method: 'POST' })
+        .done(function (cevap) {                         // 200
+            $dugme.closest('tr').fadeOut(400, function () { $(this).remove(); });
+            bildirimGoster('success', cevap.mesaj);
+        })
+        .fail(function (xhr) {                           // 404 / 409 / diğer
+            bildirimGoster('danger', xhr.responseJSON?.mesaj ?? 'Beklenmeyen bir hata oluştu.');
+            $dugme.prop('disabled', false);
+        });
+});
