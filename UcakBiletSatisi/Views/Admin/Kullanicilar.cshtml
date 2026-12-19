@@ -1,0 +1,66 @@
+@model List<KullaniciSatiri>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var benimId = ViewData["BenimId"] as int?;
+    string[] roller = [Roller.Admin, Roller.Personel, Roller.Musteri];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><i class="bi bi-people me-2"></i>Kullanıcılar ve roller</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Panel</a>
+</div>
+
+<p class="text-muted small">
+    Rolü açılır listeden seç; değişiklik AJAX ile hemen kaydedilir. Kişi yeniden giriş yapmadan bir sonraki isteğinde yeni rolüyle çalışır.
+    Son Admin'in ve kendi Admin rolünün düşürülmesine izin verilmez.
+</p>
+
+<table class="table table-hover align-middle bg-white shadow-sm">
+    <thead class="table-dark">
+        <tr><th>Ad soyad</th><th>E-posta</th><th>Kayıt (TR)</th><th class="text-end">Bilet</th><th style="width:180px">Rol</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var k in Model)
+        {
+            <tr>
+                <td>@k.AdSoyad @if (k.Id == benimId) { <span class="badge text-bg-info">sen</span> }</td>
+                <td class="small">@k.Email</td>
+                <td class="small">@k.KayitTarihi.TrSaat()</td>
+                <td class="text-end">@k.BiletSayisi</td>
+                <td>
+                    @* data-onceki: kayıt başarısız olursa eski değere dönmek için *@
+                    <select class="form-select form-select-sm js-rol" data-url="@Url.Action("RolDegistir", new { id = k.Id })"
+                            data-onceki="@k.Rol" aria-label="@k.AdSoyad rolü">
+                        @foreach (var r in roller)
+                        {
+                            <option value="@r" selected="@(r == k.Rol)">@r</option>
+                        }
+                    </select>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        // AJAX ile rol değiştirme (jQuery). Token başlığı site.js'teki $.ajaxSetup'tan gelir.
+        $(document).on('change', '.js-rol', function () {
+            const $liste = $(this);
+            const yeni = $liste.val();
+            const onceki = $liste.data('onceki');
+
+            $liste.prop('disabled', true);
+            $.ajax({ url: $liste.data('url'), method: 'POST', data: { rol: yeni } })
+                .done(function (cevap) {
+                    $liste.data('onceki', yeni);                 // artık geçerli değer bu
+                    bildirimGoster('success', cevap.mesaj);
+                })
+                .fail(function (xhr) {
+                    $liste.val(onceki);                          // sunucu reddetti → ekranda eski rol
+                    bildirimGoster('danger', xhr.responseJSON?.mesaj ?? 'Rol değiştirilemedi.');
+                })
+                .always(function () { $liste.prop('disabled', false); });
+        });
+    </script>
+}

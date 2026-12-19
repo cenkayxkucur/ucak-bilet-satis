@@ -74,6 +74,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             else ctx.Response.Redirect(ctx.RedirectUri);
             return Task.CompletedTask;
         };
+
+        // Faz 8: rol değişikliği / hesap silinmesi çerez süresini beklemeden etkili olsun (Services/OturumDogrulayici.cs)
+        options.Events.OnValidatePrincipal = OturumDogrulayici.DogrulaAsync;
     });
 
 var app = builder.Build();
