@@ -211,4 +211,17 @@ AS $$
     SELECT count(*)::integer FROM eklenen;   -- kaç koltuk üretildi
 $$;
 
+-- ---------------------------------------------------------------------
+-- UYGULAMA KULLANICISININ YETKİLERİ (en az yetki ilkesi)
+-- Önkoşul: ucakbilet_app rolü bir kez oluşturulmuş olmalı (Ders 3.2, Adım 1-2).
+-- Tablolar silinip yeniden kurulunca yetkiler de gider; bu yüzden şemanın içinde.
+-- ---------------------------------------------------------------------
+GRANT USAGE ON SCHEMA public TO ucakbilet_app;                        -- şemadaki nesneleri görebilir
+GRANT SELECT, INSERT, UPDATE, DELETE
+      ON ALL TABLES IN SCHEMA public TO ucakbilet_app;                -- sadece veri işlemleri; CREATE/ALTER/DROP yok
+REVOKE INSERT, UPDATE, DELETE ON roller FROM ucakbilet_app;           -- roller sabit: yeni rol eklenemez
+-- Sequence yetkisi gerekmiyor: IDENTITY kolonlarında INSERT yetkisi yeterli.
+-- koltuklari_uret: fonksiyonlarda EXECUTE varsayılan olarak herkese açık; fonksiyon
+-- çağıranın yetkisiyle çalışır (koltuklar tablosuna INSERT yetkisi yukarıda verildi).
+
 COMMIT;  -- Buraya kadar hata yoksa hepsi kalıcı olur
