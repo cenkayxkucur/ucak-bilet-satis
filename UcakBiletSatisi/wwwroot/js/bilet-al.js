@@ -107,8 +107,12 @@ $(function () {
                         kalan = veri.benimKilit.kalanSaniye;      // sayaç sunucu saatine göre düzeltilir
                     }
                 } else if (seciliId !== null) {
-                    // Kilidim sunucuda yok: süre doldu, başka sekmede bırakıldı ya da satın alındı
-                    secimiTemizle('Koltuk seçimin sona erdi.');
+                    // Kilidim sunucuda yok. Sayaç bitmek üzereyse sebep süredir (sunucu saati birkaç saniye önde
+                    // olabilir; yoklama sayaçtan önce fark eder). Değilse başka sekmede bırakılmış ya da satın alınmıştır.
+                    document.getElementById('satinAlBtn')?.setAttribute('disabled', 'disabled');
+                    secimiTemizle(kalan <= 5
+                        ? 'Süre doldu; koltuk serbest bırakıldı. İstersen yeniden seçebilirsin.'
+                        : 'Koltuk seçimin sona erdi (başka bir sekmede bırakılmış ya da satın alınmış olabilir).');
                 }
             }
             if (ayar.rol === 'ziyaretci' && seciliId !== null && koltuklar.get(seciliId)?.durum !== 'bos') {

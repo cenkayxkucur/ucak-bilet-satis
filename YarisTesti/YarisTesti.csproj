@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- T4 — Eş zamanlılık (yarış) testi. Web projesinin DbContext'ini ve entity'lerini KULLANIR (aynı model).
+       Bağlantı dizesi web projesiyle AYNI user-secrets kaydından okunur (aynı UserSecretsId); Git'e girmez. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>1362d343-ea88-4c73-ad9b-f1d6dda5bcb7</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UcakBiletSatisi\UcakBiletSatisi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Web projesi EF Core 10.0.16'yı Design paketi üzerinden alıyor; o paket (PrivateAssets) buraya geçmediği için
+         bu proje Npgsql'in alt sınırı 10.0.15'e düşüyordu (CS1705). Sürümü açıkça eşitliyoruz. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <!-- UserSecretsId'den derleme özniteliğini üretir; AddUserSecrets bu öznitelikle aynı kaydı bulur -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>
