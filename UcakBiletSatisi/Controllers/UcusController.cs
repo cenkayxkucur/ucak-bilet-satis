@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,8 @@ using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
+// Uçuş yönetimi (CRUD, yolcu listesi): Admin + Personel. Herkese açık arama/detay action'ları [AllowAnonymous].
+[Authorize(Policy = Politikalar.YonetimEkibi)]
 public class UcusController : Controller
 {
     private readonly UcakBiletContext _db;

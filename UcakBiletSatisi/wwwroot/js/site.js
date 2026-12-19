@@ -20,14 +20,17 @@ function bildirimGoster(tur, mesaj) {
 
 // 3) Genel silme düğmesi (JS #6): <button class="js-sil" data-url="..." data-ad="...">
 //    $(document).on(...) = olay devretme: sonradan eklenen düğmeler de çalışır.
+//    Başarıda düğmenin bulunduğu tablo satırı (tr) veya kart (.card) kaybolur.
 $(document).on('click', '.js-sil', function () {
     const $dugme = $(this);
-    if (!confirm(`"${$dugme.data('ad')}" silinsin mi?`)) return;
+    // data-onay varsa o soru sorulur (ör. bilet iptali), yoksa varsayılan "silinsin mi?"
+    const soru = $dugme.data('onay') || `"${$dugme.data('ad')}" silinsin mi?`;
+    if (!confirm(soru)) return;
 
     $dugme.prop('disabled', true);                       // çift tıklamayı engelle
     $.ajax({ url: $dugme.data('url'), method: 'POST' })
         .done(function (cevap) {                         // 200
-            $dugme.closest('tr').fadeOut(400, function () { $(this).remove(); });
+            $dugme.closest('tr, .card').fadeOut(400, function () { $(this).remove(); });
             bildirimGoster('success', cevap.mesaj);
         })
         .fail(function (xhr) {                           // 404 / 409 / diğer

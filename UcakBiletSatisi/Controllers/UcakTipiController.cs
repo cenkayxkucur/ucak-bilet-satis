@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UcakBiletSatisi.Data;
 using UcakBiletSatisi.Models.Entities;
 using UcakBiletSatisi.Models.ViewModels;
+using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
+[Authorize(Policy = Politikalar.SadeceAdmin)]
 public class UcakTipiController : Controller
 {
     private readonly UcakBiletContext _db;

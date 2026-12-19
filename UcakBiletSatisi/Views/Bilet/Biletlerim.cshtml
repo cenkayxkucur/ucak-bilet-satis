@@ -1,0 +1,54 @@
+@model List<BiletSatiri>
+@{
+    ViewData["Title"] = "Biletlerim";
+}
+
+<h2 class="mb-3"><i class="bi bi-ticket-perforated me-2"></i>Biletlerim</h2>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        Henüz biletin yok. <a asp-controller="Home" asp-action="Index">Uçuş ara</a>
+    </div>
+}
+else
+{
+    <table class="table table-hover align-middle bg-white shadow-sm">
+        <thead class="table-dark">
+            <tr>
+                <th>Bilet no</th>
+                <th>Uçuş</th>
+                <th>Kalkış (TR)</th>
+                <th>Koltuk</th>
+                <th>Yolcu</th>
+                <th class="text-end">Ödenen</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model)
+            {
+                <tr class="@(b.Gecmis ? "text-muted" : "")">
+                    <td class="fw-bold">@b.BiletNo</td>
+                    <td>@b.UcusKodu · @b.KalkisSehir <i class="bi bi-arrow-right"></i> @b.VarisSehir<div class="small text-muted">@b.Havayolu</div></td>
+                    <td>@b.KalkisZamani.TrSaat() @if (b.Gecmis) { <span class="badge text-bg-secondary">uçuldu</span> }</td>
+                    <td><span class="badge badge-sinif @(b.Sinif == "Business" ? "badge-business" : "badge-economy")">@b.Koltuk</span></td>
+                    <td>@b.YolcuAdSoyad</td>
+                    <td class="text-end">@b.OdenenFiyat.ToString("N2") ₺</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Detay" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
+                        @if (!b.Gecmis)
+                        {
+                            @* site.js'teki genel AJAX silme kodu; data-onay ile soru metni özelleştirildi *@
+                            <button type="button" class="btn btn-sm btn-outline-danger js-sil" title="İptal et"
+                                    data-url="@Url.Action("Iptal", new { id = b.Id })" data-ad="@b.BiletNo"
+                                    data-onay="@b.BiletNo numaralı bilet iptal edilsin mi?">
+                                <i class="bi bi-x-circle"></i>
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UcakBiletSatisi.Models;
 
 namespace UcakBiletSatisi.Controllers;
 
+// Ana sayfa ve hata sayfası herkese açık
+[AllowAnonymous]
 public class HomeController : Controller
 {
     public IActionResult Index()

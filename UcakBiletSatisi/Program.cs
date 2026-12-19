@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using UcakBiletSatisi.Data;
+using UcakBiletSatisi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +13,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
+    // Faz 6 — "VARSAYILAN KAPALI": her action giriş ister. Herkese açık olanlar [AllowAnonymous] ile
+    // TEK TEK açılır. Yeni bir controller yazıp yetkiyi unutursak sayfa açık kalmaz, kapalı kalır.
+    options.Filters.Add(new AuthorizeFilter());
 });
+
+// Faz 6 — İsimli politikalar: kural TEK YERDE. Controller'da [Authorize(Policy = Politikalar.YonetimEkibi)].
+// [Authorize(Roles = "Admin,Personel")] de aynı işi yapar; ama rol listesi her controller'a ayrı ayrı yazılır,
+// değişince hepsini bulmak gerekir. Politikada sadece burası değişir.
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Politikalar.SadeceAdmin,      p => p.RequireRole(Roller.Admin))
+    .AddPolicy(Politikalar.YonetimEkibi,     p => p.RequireRole(Roller.Admin, Roller.Personel))
+    .AddPolicy(Politikalar.MusteriIslemleri, p => p.RequireRole(Roller.Musteri));
 
 // Bağlantı dizesi: geliştirmede user-secrets'tan gelir (Git'te yok).
 // Yoksa uygulama hemen, anlaşılır bir mesajla durur; ilk sorguda gizemli bir hata vermez.

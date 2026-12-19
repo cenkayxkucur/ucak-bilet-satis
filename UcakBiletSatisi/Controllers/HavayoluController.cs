@@ -1,12 +1,17 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UcakBiletSatisi.Data;
 using UcakBiletSatisi.Models.Entities;
 using UcakBiletSatisi.Models.ViewModels;
+using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
+// Ekle/Guncelle/Sil sadece Admin. Liste (Index) [AllowAnonymous] ile herkese açık:
+// [AllowAnonymous] sınıf seviyesindeki [Authorize]'ı o action için geçersiz kılar.
+[Authorize(Policy = Politikalar.SadeceAdmin)]
 public class HavayoluController : Controller
 {
     private readonly UcakBiletContext _db;
@@ -14,7 +19,8 @@ public class HavayoluController : Controller
     // DI: her istek kendi (Scoped) context'ini alır; context'i biz new'lemeyiz.
     public HavayoluController(UcakBiletContext db) => _db = db;
 
-    // GET /Havayolu
+    // GET /Havayolu (herkese açık)
+    [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
         var liste = await _db.Havayollari

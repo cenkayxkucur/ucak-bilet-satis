@@ -1,0 +1,41 @@
+@model List<SoruSatiri>
+@{
+    ViewData["Title"] = "Soruları Yönet";
+    var admin = User.IsInRole(Roller.Admin);
+    var bekleyen = Model.Count(s => s.CevapMetni is null);
+}
+
+<h2 class="mb-3"><i class="bi bi-chat-left-text me-2"></i>Sorular <span class="badge text-bg-warning fs-6">@bekleyen cevap bekliyor</span></h2>
+
+@foreach (var s in Model)
+{
+    <div class="card mb-3 @(s.CevapMetni is null ? "border-warning" : "")">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="small text-muted">@s.SoranAd · @s.SorulmaTarihi.TrSaat()</div>
+                @if (admin)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger js-sil" title="Sil"
+                            data-url="@Url.Action("Sil", new { id = s.Id })" data-onay="Bu soru silinsin mi?">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                }
+            </div>
+            <p class="mt-2" style="white-space: pre-line">@s.SoruMetni</p>
+
+            @* Cevap formu (yeni cevap ya da mevcut cevabı düzeltme). Her formun kendi anti-forgery token'ı var. *@
+            <form asp-action="Cevapla" asp-route-id="@s.Id" method="post">
+                <textarea name="CevapMetni" class="form-control mb-2" rows="2" maxlength="2000" required
+                          placeholder="Cevabınız">@s.CevapMetni</textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">
+                        @if (s.CevapMetni is not null) { <text>Son cevap: @s.CevaplayanAd · @s.CevapTarihi?.TrSaat()</text> }
+                    </span>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-reply me-1"></i>@(s.CevapMetni is null ? "Cevapla" : "Cevabı güncelle")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
