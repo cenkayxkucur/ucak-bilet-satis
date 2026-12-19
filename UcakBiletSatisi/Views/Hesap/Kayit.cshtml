@@ -1,0 +1,69 @@
+@model KayitViewModel
+@{
+    ViewData["Title"] = "Kayıt Ol";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="form-section">
+            <h5><i class="bi bi-person-plus me-2"></i>Kayıt ol</h5>
+            @if (!string.IsNullOrEmpty(returnUrl))
+            {
+                <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>Kayıttan sonra kaldığın sayfaya döneceksin.</div>
+            }
+
+            @* asp-route-returnUrl: formun POST adresine ?returnUrl=... eklenir; kayıt sonrası oraya dönülür *@
+            <form asp-action="Kayit" asp-route-returnUrl="@returnUrl" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="AdSoyad" class="form-label"></label>
+                    <input asp-for="AdSoyad" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    @* data-kontrol-url: hesap.js alandan çıkınca bu adrese AJAX ile sorar (JS #1) *@
+                    <input asp-for="Email" class="form-control" autocomplete="email"
+                           data-kontrol-url="@Url.Action("EmailKullaniliyor")" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                    <div id="emailUyari" class="small text-warning d-none">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Bu e-posta ile kayıtlı bir hesap var.
+                        <a asp-action="Giris" asp-route-returnUrl="@returnUrl">Giriş yap</a>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Sifre" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-outline-secondary" data-sifre-goster="Sifre" aria-label="Şifreyi göster">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Sifre" class="text-danger small"></span>
+                    <div class="form-text">En az 8 karakter, en az bir harf ve bir rakam.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SifreTekrar" class="form-label"></label>
+                    <input asp-for="SifreTekrar" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="SifreTekrar" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check-lg me-1"></i>Kayıt ol</button>
+            </form>
+
+            <p class="text-center small mt-3 mb-0">
+                Hesabın var mı? <a asp-action="Giris" asp-route-returnUrl="@returnUrl">Giriş yap</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/hesap.js" asp-append-version="true"></script>
+}

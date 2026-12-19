@@ -1,0 +1,54 @@
+@model GirisViewModel
+@{
+    ViewData["Title"] = "Giriş";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="form-section">
+            <h5><i class="bi bi-box-arrow-in-right me-2"></i>Giriş yap</h5>
+            @if (!string.IsNullOrEmpty(returnUrl))
+            {
+                <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>Devam etmek için giriş yapmalısın; sonra kaldığın sayfaya döneceksin.</div>
+            }
+
+            <form asp-action="Giris" asp-route-returnUrl="@returnUrl" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Sifre" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                        <button type="button" class="btn btn-outline-secondary" data-sifre-goster="Sifre" aria-label="Şifreyi göster">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Sifre" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="BeniHatirla" class="form-check-input" />
+                    <label asp-for="BeniHatirla" class="form-check-label"></label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Giriş yap</button>
+            </form>
+
+            <p class="text-center small mt-3 mb-0">
+                Hesabın yok mu? <a asp-action="Kayit" asp-route-returnUrl="@returnUrl">Kayıt ol</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/hesap.js" asp-append-version="true"></script>
+}

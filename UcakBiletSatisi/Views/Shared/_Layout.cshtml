@@ -28,32 +28,94 @@
                                 <i class="bi bi-search me-1"></i>Uçuş Ara
                             </a>
                         </li>
-                        @* Yönetim menüsü: Faz 5'te sadece Admin/Personel'e gösterilecek.
-                           Menüyü gizlemek güvenlik DEĞİLDİR; asıl koruma controller'daki yetkilendirme. *@
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-gear me-1"></i>Yönetim
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Havayolu" asp-action="Index">
+                                <i class="bi bi-building me-1"></i>Havayolları
                             </a>
-                            <ul class="dropdown-menu dropdown-menu-dark">
-                                <li>
-                                    <a class="dropdown-item" asp-controller="Havayolu" asp-action="Index">
-                                        <i class="bi bi-building me-1"></i>Havayolları
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-controller="UcakTipi" asp-action="Index">
-                                        <i class="bi bi-airplane me-1"></i>Uçak Tipleri
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-controller="Ucus" asp-action="Index">
-                                        <i class="bi bi-airplane-engines me-1"></i>Uçuşlar
-                                    </a>
-                                </li>
-                            </ul>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Soru" asp-action="Index">
+                                <i class="bi bi-question-circle me-1"></i>SSS
+                            </a>
+                        </li>
+                        @* Yönetim menüsü sadece Admin/Personel'e GÖSTERİLİR.
+                           Menüyü gizlemek güvenlik DEĞİLDİR (adres elle yazılabilir); asıl koruma controller'daki politikalar. *@
+                        @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Personel))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-gear me-1"></i>Yönetim
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Ucus" asp-action="Index">
+                                            <i class="bi bi-airplane-engines me-1"></i>Uçuşlar
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Soru" asp-action="Yonetim">
+                                            <i class="bi bi-chat-left-text me-1"></i>Sorular
+                                        </a>
+                                    </li>
+                                    @if (User.IsInRole(Roller.Admin))
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="UcakTipi" asp-action="Index">
+                                                <i class="bi bi-airplane me-1"></i>Uçak Tipleri
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </li>
+                        }
                     </ul>
-                    @* Giriş / Kayıt / kullanıcı menüsü Faz 5'te buraya gelecek *@
+
+                    @* Kullanıcı menüsü: kimlik çerezden gelir (User). Giriş linki bulunduğun sayfayı returnUrl olarak taşır. *@
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle me-1"></i>@User.Identity.Name
+                                    <span class="badge text-bg-primary ms-1">@(User.IsInRole(Roller.Admin) ? "Admin" : User.IsInRole(Roller.Personel) ? "Personel" : "Müşteri")</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
+                                    @if (User.IsInRole(Roller.Musteri))
+                                    {
+                                        <li><a class="dropdown-item" asp-controller="Bilet" asp-action="Biletlerim"><i class="bi bi-ticket-perforated me-1"></i>Biletlerim</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Soru" asp-action="Sor"><i class="bi bi-chat-dots me-1"></i>Soru sor</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                    }
+                                    <li>
+                                        @* Çıkış POST + token: başka bir site seni zorla çıkış yaptıramaz *@
+                                        <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bi bi-box-arrow-right me-1"></i>Çıkış yap
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            // Giriş/Kayıt sayfasının kendisindeyken geri dönüş adresi verme (kendine dönen döngü olmasın)
+                            string? buradakiAdres = Context.Request.Path.StartsWithSegments("/Hesap")
+                                ? null
+                                : Context.Request.Path + Context.Request.QueryString;
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Hesap" asp-action="Giris" asp-route-returnUrl="@buradakiAdres">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>Giriş
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm ms-lg-2 my-1" asp-controller="Hesap" asp-action="Kayit" asp-route-returnUrl="@buradakiAdres">
+                                    Kayıt ol
+                                </a>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>

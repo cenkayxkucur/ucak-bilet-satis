@@ -1,6 +1,7 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UcakBiletSatisi.Data;
-using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,38 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("UcakBilet")
 // (DbContext thread-safe değil; Faz 1'de konuştuğumuz yaşam süresi kuralı).
 builder.Services.AddDbContext<UcakBiletContext>(options => options.UseNpgsql(baglantiDizesi));
 
+// ------------------------------------------------------------------ AUTHENTICATION (Faz 5)
+// Kendi tablolarımız (kullanicilar/roller) + BCrypt + çerez. ASP.NET Identity kullanılmıyor (DB-First uyumu).
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath        = "/Hesap/Giris";             // giriş gerekiyorsa buraya (?ReturnUrl=... ile)
+        options.AccessDeniedPath = "/Hesap/ErisimEngellendi";  // giriş var ama yetki yoksa (403)
+        options.LogoutPath       = "/Hesap/Cikis";
+
+        options.Cookie.Name         = "SkyBilet.Oturum";
+        options.Cookie.HttpOnly     = true;                        // JS çereze erişemez (XSS ile çalınamaz)
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;   // sadece HTTPS'te gönderilir
+        options.Cookie.SameSite     = SameSiteMode.Lax;            // başka sitelerden gelen POST'larda gönderilmez (CSRF'e ek katman)
+        options.ExpireTimeSpan      = TimeSpan.FromHours(2);
+        options.SlidingExpiration   = true;                        // aktif kullanıcının süresi yenilenir
+
+        // AJAX isteğine giriş sayfasının HTML'i (302) dönmek anlamsız: jQuery bunu "başarılı" sanar.
+        // jQuery her isteğe "X-Requested-With: XMLHttpRequest" ekler → AJAX ise 401/403 KODU dönülür (JS #10).
+        options.Events.OnRedirectToLogin = ctx =>
+        {
+            if (AjaxMi(ctx.Request)) ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            else ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            if (AjaxMi(ctx.Request)) ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            else ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+    });
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -40,6 +73,8 @@ app.UseRequestLocalization("tr-TR");
 
 app.UseRouting();
 
+// Sıra önemli: önce "kimsin?" (çerezi oku → User), sonra "yetkin var mı?" (User'ın rolüne bak).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -49,5 +84,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-
 app.Run();
+
+// jQuery'nin eklediği başlık: istek AJAX mı?
+static bool AjaxMi(HttpRequest istek) => istek.Headers.XRequestedWith == "XMLHttpRequest";

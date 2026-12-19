@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="text-center py-5">
+    <i class="bi bi-shield-lock display-1 text-danger"></i>
+    <h2 class="mt-3">Bu sayfaya erişim yetkin yok (403)</h2>
+    <p class="text-muted">
+        Giriş yaptın (@User.Identity?.Name), ancak rolün bu işlem için yeterli değil.
+        @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Personel))
+        {
+            <br /><span>Bilet alma ve soru sorma müşteri hesabıyla yapılır.</span>
+        }
+    </p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house me-1"></i>Ana sayfa</a>
+</div>
