@@ -1,0 +1,122 @@
+@model BiletAlViewModel
+@{
+    var u = Model.Ucus;
+    ViewData["Title"] = $"Koltuk Seç · {u.UcusKodu}";
+
+    // Sayfa üç farklı kullanıcıya üç farklı panel gösterir. Bu sadece GÖRÜNÜM;
+    // asıl koruma Kilitle/SatinAl action'larındaki MusteriIslemleri politikası.
+    var rol = User.IsInRole(Roller.Musteri) ? "musteri"
+            : User.Identity?.IsAuthenticated == true ? "yonetim"
+            : "ziyaretci";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">@u.KalkisSehir <i class="bi bi-arrow-right"></i> @u.VarisSehir</h3>
+        <div class="text-muted">@u.Havayolu · @u.UcusKodu · @u.KalkisZamani.TrSaat() (TR) · @u.SureMetni · @u.UcakTipi</div>
+    </div>
+    <a asp-controller="Ucus" asp-action="Detay" asp-route-id="@u.Id" class="btn btn-outline-secondary btn-sm">Uçuş detayı</a>
+</div>
+
+@if (u.Gecmis)
+{
+    <div class="alert alert-secondary"><i class="bi bi-clock-history me-1"></i>Bu uçuş gerçekleşti; koltuk seçimi kapalı. Harita sadece bilgi amaçlı.</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        @* bilet-al.js bu kutunun data-* değerlerini okur. Adresler Url.Action ile üretilir (route değişse de JS bozulmaz). *@
+        <div id="koltukUygulamasi"
+             data-rol="@rol"
+             data-durum-url="@Url.Action("KoltukDurumlari", new { id = u.Id })"
+             data-kilitle-url="@Url.Action("Kilitle")"
+             data-birak-url="@Url.Action("KilidiBirak")"
+             data-satinal-url="@Url.Action("SatinAl")"
+             data-al-url="@Url.Action("Al", new { id = u.Id })"
+             data-giris-url="@Url.Action("Giris", "Hesap")"
+             data-kayit-url="@Url.Action("Kayit", "Hesap")">
+
+            <div class="renk-aciklama mb-3">
+                <span><span class="renk-kutu" style="background:#e8f4e8;border-color:#4caf50"></span>Boş (Economy)</span>
+                <span><span class="renk-kutu" style="background:#ede7f6;border-color:#7e57c2"></span>Boş (Business)</span>
+                <span><span class="renk-kutu" style="background:#1976d2;border-color:#1565c0"></span>Senin seçimin</span>
+                <span><span class="renk-kutu" style="background:#fff9c4;border-color:#f9a825"></span>Başka yolcu seçiyor</span>
+                <span><span class="renk-kutu" style="background:#f5f5f5;border-color:#bdbdbd"></span>Dolu</span>
+            </div>
+
+            <div class="ucak-govde">
+                <div class="ucak-burun"></div>
+                <div id="koltukHaritasi">
+                    <div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Koltuklar yükleniyor…</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="secim-paneli">
+            <h5 class="mb-3"><i class="bi bi-ticket-perforated me-2"></i>Seçimin</h5>
+
+            <div id="secimYok" class="text-muted">Haritadan bir koltuk seç.</div>
+
+            <div id="secimBilgi" class="d-none mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fs-3 fw-bold" id="secilenKoltuk"></div>
+                        <span class="badge badge-sinif" id="secilenSinif"></span>
+                    </div>
+                    <div class="fiyat" id="secilenFiyat"></div>
+                </div>
+            </div>
+
+            @if (rol == "ziyaretci")
+            {
+                @* JS #9: link adresleri seçilen koltuğa göre JS ile güncellenir: returnUrl=/Bilet/Al/5?koltuk=12A *@
+                <div id="ziyaretciAlani" class="d-none">
+                    <div class="alert alert-info small mb-2"><i class="bi bi-info-circle me-1"></i>Satın almak için giriş yap; döndüğünde bu koltuk seçili gelir.</div>
+                    <div class="d-grid gap-2">
+                        <a id="girisLink" class="btn btn-primary" href="#"><i class="bi bi-box-arrow-in-right me-1"></i>Giriş yap ve devam et</a>
+                        <a id="kayitLink" class="btn btn-outline-primary" href="#">Kayıt ol</a>
+                    </div>
+                </div>
+            }
+            else if (rol == "musteri")
+            {
+                <div id="musteriAlani" class="d-none">
+                    <div class="alert alert-warning py-2 small">
+                        <i class="bi bi-hourglass-split me-1"></i>Koltuk senin için ayrıldı. Kalan süre:
+                        <b id="geriSayim" class="fs-6">--:--</b>
+                    </div>
+                    <form id="satinAlFormu" novalidate>
+                        <div class="mb-2">
+                            <label asp-for="Form.YolcuAdSoyad" class="form-label"></label>
+                            <input asp-for="Form.YolcuAdSoyad" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="Form.YolcuAdSoyad" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Form.YolcuTc" class="form-label"></label>
+                            <input asp-for="Form.YolcuTc" class="form-control" inputmode="numeric" maxlength="11" />
+                            <span asp-validation-for="Form.YolcuTc" class="text-danger small"></span>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" id="satinAlBtn" class="btn btn-success"><i class="bi bi-credit-card me-1"></i>Satın al</button>
+                            <button type="button" id="iptalBtn" class="btn btn-outline-secondary">Seçimi bırak</button>
+                        </div>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary small mt-2">
+                    <i class="bi bi-eye me-1"></i>Personel/Admin hesabıyla bu ekran salt görüntülemedir; bilet alımı müşteri hesabıyla yapılır.
+                </div>
+            }
+            <p class="small text-muted mt-3 mb-0">Seçtiğin koltuk @Model.KilitSuresiDakika dakika boyunca senin için tutulur. Harita 3 saniyede bir güncellenir.</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/bilet-al.js" asp-append-version="true"></script>
+}

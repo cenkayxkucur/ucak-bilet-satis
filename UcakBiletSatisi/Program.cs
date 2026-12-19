@@ -37,6 +37,13 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("UcakBilet")
 // (DbContext thread-safe değil; Faz 1'de konuştuğumuz yaşam süresi kuralı).
 builder.Services.AddDbContext<UcakBiletContext>(options => options.UseNpgsql(baglantiDizesi));
 
+// ------------------------------------------------------------------ KOLTUK KİLİDİ (Faz 7)
+// Options deseni: appsettings.json "KoltukKilidi" bölümü → KoltukKilidiAyarlari (controller'a IOptions ile gelir)
+builder.Services.Configure<KoltukKilidiAyarlari>(builder.Configuration.GetSection(KoltukKilidiAyarlari.Bolum));
+
+// 🧵 T3: uygulama açık olduğu sürece arka planda çalışan temizlik işi (Singleton yaşam süresi)
+builder.Services.AddHostedService<KilitTemizlikServisi>();
+
 // ------------------------------------------------------------------ AUTHENTICATION (Faz 5)
 // Kendi tablolarımız (kullanicilar/roller) + BCrypt + çerez. ASP.NET Identity kullanılmıyor (DB-First uyumu).
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

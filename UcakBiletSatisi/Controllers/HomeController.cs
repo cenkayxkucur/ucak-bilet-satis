@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using UcakBiletSatisi.Data;
 using UcakBiletSatisi.Models;
 
 namespace UcakBiletSatisi.Controllers;
@@ -9,8 +11,21 @@ namespace UcakBiletSatisi.Controllers;
 [AllowAnonymous]
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly UcakBiletContext _db;
+
+    public HomeController(UcakBiletContext db) => _db = db;
+
+    // GET / → arama formu. Sonuçlar sayfa açılınca ve form değişince AJAX ile gelir (/Ucus/Ara).
+    public async Task<IActionResult> Index()
     {
+        // Şehir önerileri: kalkışı ilerideki uçuşlardaki şehirler (datalist)
+        ViewData["Sehirler"] = await _db.Ucuslar
+            .Where(u => u.KalkisZamani > DateTime.UtcNow)
+            .Select(u => u.KalkisSehir)
+            .Union(_db.Ucuslar.Where(u => u.KalkisZamani > DateTime.UtcNow).Select(u => u.VarisSehir))
+            .OrderBy(s => s)
+            .ToListAsync();
+
         return View();
     }
 

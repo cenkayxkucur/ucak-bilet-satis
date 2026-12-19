@@ -48,8 +48,17 @@ public class SatinAlViewModel
 
     [Display(Name = "T.C. kimlik no")]
     [Required(ErrorMessage = "{0} zorunludur.")]
-    [TcKimlikNo]
+    [RegularExpression("^[1-9][0-9]{10}$", ErrorMessage = "{0} 11 rakam olmalı ve 0 ile başlamamalıdır.")]  // tarayıcıda da çalışır
+    [TcKimlikNo]                                                                                             // sağlama: sadece sunucuda
     public string YolcuTc { get; set; } = "";
+}
+
+// /Bilet/Al/{ucusId} sayfası: uçuş özeti + (müşteriyse) yolcu formu
+public class BiletAlViewModel
+{
+    public UcusOzet Ucus { get; set; } = null!;
+    public SatinAlViewModel Form { get; set; } = new();
+    public int KilitSuresiDakika { get; set; }
 }
 
 // TC kimlik no algoritma kontrolü. DB sadece BİÇİMİ denetler (11 hane, 0 ile başlamaz);

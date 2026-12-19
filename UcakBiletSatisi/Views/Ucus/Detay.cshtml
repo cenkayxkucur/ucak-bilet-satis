@@ -1,0 +1,58 @@
+@model UcusOzet
+@{
+    ViewData["Title"] = $"{Model.UcusKodu} {Model.KalkisSehir} → {Model.VarisSehir}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-section">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h4 class="mb-0">@Model.KalkisSehir <i class="bi bi-arrow-right"></i> @Model.VarisSehir</h4>
+                    <div class="text-muted">@Model.Havayolu · @Model.UcusKodu · @Model.UcakTipi</div>
+                </div>
+                @if (Model.Gecmis) { <span class="badge text-bg-secondary">Bu uçuş gerçekleşti</span> }
+            </div>
+
+            <div class="row text-center my-4">
+                <div class="col">
+                    <div class="text-muted-sm">Kalkış</div>
+                    <div class="fs-3 fw-bold">@Model.KalkisZamani.TrSaat("HH:mm")</div>
+                    <div class="small">@Model.KalkisZamani.TrSaat("dd.MM.yyyy")</div>
+                </div>
+                <div class="col align-self-center">
+                    <i class="bi bi-airplane fs-3 text-primary"></i>
+                    <div class="small text-muted">@Model.SureMetni</div>
+                </div>
+                <div class="col">
+                    <div class="text-muted-sm">Varış</div>
+                    <div class="fs-3 fw-bold">@Model.VarisZamani.TrSaat("HH:mm")</div>
+                    <div class="small">@Model.VarisZamani.TrSaat("dd.MM.yyyy")</div>
+                </div>
+            </div>
+            <p class="small text-muted text-center">Saatler Türkiye saatidir.</p>
+
+            <table class="table">
+                <thead><tr><th>Sınıf</th><th class="text-end">Fiyat</th><th class="text-end">Boş koltuk</th></tr></thead>
+                <tbody>
+                    @if (Model.BusinessFiyat is not null)
+                    {
+                        <tr><td><span class="badge badge-sinif badge-business">Business</span></td><td class="text-end">@Model.BusinessFiyat?.ToString("N2") ₺</td><td class="text-end">@Model.BosBusiness</td></tr>
+                    }
+                    @if (Model.EconomyFiyat is not null)
+                    {
+                        <tr><td><span class="badge badge-sinif badge-economy">Economy</span></td><td class="text-end">@Model.EconomyFiyat?.ToString("N2") ₺</td><td class="text-end">@Model.BosEconomy</td></tr>
+                    }
+                </tbody>
+            </table>
+
+            <div class="text-end">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Aramaya dön</a>
+                @if (!Model.Gecmis && Model.BosKoltuk > 0)
+                {
+                    <a asp-controller="Bilet" asp-action="Al" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-grid-3x3-gap me-1"></i>Koltuk seç</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

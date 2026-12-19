@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using UcakBiletSatisi.Data;
 using UcakBiletSatisi.Models.ViewModels;
 using UcakBiletSatisi.Services;
@@ -13,11 +14,13 @@ public partial class BiletController : Controller
 {
     private readonly UcakBiletContext _db;
     private readonly ILogger<BiletController> _log;
+    private readonly KoltukKilidiAyarlari _kilitAyari;
 
-    public BiletController(UcakBiletContext db, ILogger<BiletController> log)
+    public BiletController(UcakBiletContext db, ILogger<BiletController> log, IOptions<KoltukKilidiAyarlari> kilitAyari)
     {
         _db = db;
         _log = log;
+        _kilitAyari = kilitAyari.Value;     // appsettings.json → "KoltukKilidi"
     }
 
     // GET /Bilet/Biletlerim → sadece Musteri; sadece KENDİ biletleri (sorgu kullanıcı id'siyle filtrelenir)

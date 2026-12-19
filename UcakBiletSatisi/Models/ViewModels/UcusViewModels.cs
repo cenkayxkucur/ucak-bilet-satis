@@ -10,6 +10,28 @@ namespace UcakBiletSatisi.Models.ViewModels;
 public record UcusSatiri(int Id, string UcusKodu, string Havayolu, string KalkisSehir, string VarisSehir,
                          DateTime KalkisZamani, string UcakTipi, int KoltukSayisi, int SatilanBilet);
 
+// Herkese açık arama sonucu / uçuş detayı (Faz 7)
+public record UcusOzet(int Id, string UcusKodu, string Havayolu, string IataKodu,
+                       string KalkisSehir, string VarisSehir, DateTime KalkisZamani, DateTime VarisZamani,
+                       string UcakTipi, decimal? BusinessFiyat, decimal? EconomyFiyat,
+                       int BosBusiness, int BosEconomy)
+{
+    public TimeSpan Sure => VarisZamani - KalkisZamani;
+    public string SureMetni => $"{(int)Sure.TotalHours} sa {Sure.Minutes:00} dk";
+    public decimal? EnDusukFiyat => new[] { EconomyFiyat, BusinessFiyat }.Where(f => f is not null).Min();
+    public int BosKoltuk => BosBusiness + BosEconomy;
+    public bool Gecmis => KalkisZamani <= DateTime.UtcNow;
+}
+
+// Ana sayfa arama formu (GET parametreleri). Hepsi isteğe bağlı: boşsa o filtre uygulanmaz.
+public class UcusAramaViewModel
+{
+    public string? Kalkis { get; set; }
+    public string? Varis { get; set; }
+    public DateOnly? Tarih { get; set; }                       // Türkiye takvimine göre gün
+    public string Siralama { get; set; } = "kalkis";           // kalkis | fiyat | sure
+}
+
 // Personel/Admin: bir uçuşun yolcu listesi satırı
 public record YolcuSatiri(int BiletId, string BiletNo, string YolcuAdSoyad, string Koltuk, string Sinif,
                           string SatinAlanEmail, decimal OdenenFiyat, DateTime SatinAlmaTarihi);

@@ -1,5 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Uçuş Ara";
+    var sehirler = ViewData["Sehirler"] as List<string> ?? [];
 }
 
 @section Ust {
@@ -11,4 +12,47 @@
     </section>
 }
 
-<p class="text-muted text-center">Uçuş arama formu ilerleyen fazlarda buraya gelecek.</p>
+<div class="arama-karti mb-4">
+    @* method="get" + action: JS kapalıysa da çalışır (Ara sonucu düz HTML olarak açılır).
+       JS açıkken ucus-arama.js formu yakalar ve sonuçları sayfa yenilenmeden getirir (AJAX #2). *@
+    <form id="aramaFormu" asp-controller="Ucus" asp-action="Ara" method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label for="Kalkis" class="form-label">Nereden</label>
+            <input id="Kalkis" name="Kalkis" class="form-control" list="sehirListesi" placeholder="ör. İstanbul" autocomplete="off" />
+        </div>
+        <div class="col-md-3">
+            <label for="Varis" class="form-label">Nereye</label>
+            <input id="Varis" name="Varis" class="form-control" list="sehirListesi" placeholder="ör. Ankara" autocomplete="off" />
+        </div>
+        <div class="col-md-2">
+            <label for="Tarih" class="form-label">Tarih</label>
+            <input id="Tarih" name="Tarih" type="date" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label for="Siralama" class="form-label">Sırala</label>
+            <select id="Siralama" name="Siralama" class="form-select">
+                <option value="kalkis">Kalkış saati</option>
+                <option value="fiyat">En ucuz</option>
+                <option value="sure">En kısa</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>Ara</button>
+        </div>
+        <datalist id="sehirListesi">
+            @foreach (var s in sehirler)
+            {
+                <option value="@s"></option>
+            }
+        </datalist>
+    </form>
+</div>
+
+@* Sonuçlar buraya AJAX ile gelir (Ucus/_UcusSonuclari partial'ı) *@
+<div id="sonuclar" aria-live="polite">
+    <div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Uçuşlar yükleniyor…</div>
+</div>
+
+@section Scripts {
+    <script src="~/js/ucus-arama.js" asp-append-version="true"></script>
+}

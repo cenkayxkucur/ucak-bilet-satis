@@ -205,6 +205,62 @@ public class UcusController : Controller
         return View(yolcular);
     }
 
+    // ================================================================ HERKESE AÇIK (Faz 7)
+
+    // GET /Ucus/Ara?kalkis=ist&varis=ank&tarih=2026-12-20&siralama=fiyat → AJAX #2
+    // Tam sayfa değil, sadece sonuç listesinin HTML'i (PartialView) döner; JS onu #sonuclar içine koyar.
+    [AllowAnonymous]
+    public async Task<IActionResult> Ara(UcusAramaViewModel arama)
+    {
+        // Geçmiş uçuşlar aramada çıkmaz (DateTime.UtcNow → SQL now())
+        var sorgu = _db.Ucuslar.Where(u => u.KalkisZamani > DateTime.UtcNow);
+
+        // ILIKE + ICU tr-TR: "ist" → "İstanbul" eşleşir (Faz 0'da test ettiğimiz Türkçe büyük/küçük harf).
+        // Kullanıcının yazdığı % ve _ joker karakter sayılmasın diye kaçışlanır. Başı eşleşmesi: "ank" → Ankara.
+        if (!string.IsNullOrWhiteSpace(arama.Kalkis))
+            sorgu = sorgu.Where(u => EF.Functions.ILike(u.KalkisSehir, LikeKalibi(arama.Kalkis)));
+        if (!string.IsNullOrWhiteSpace(arama.Varis))
+            sorgu = sorgu.Where(u => EF.Functions.ILike(u.VarisSehir, LikeKalibi(arama.Varis)));
+
+        if (arama.Tarih is { } gun)
+        {
+            // Seçilen gün Türkiye takvimine göre: [o gün 00:00 TR, ertesi gün 00:00 TR) aralığı UTC'ye çevrilir
+            var bas = TurkiyeSaati.TurkiyedenUtcye(gun.ToDateTime(TimeOnly.MinValue));
+            var son = TurkiyeSaati.TurkiyedenUtcye(gun.AddDays(1).ToDateTime(TimeOnly.MinValue));
+            sorgu = sorgu.Where(u => u.KalkisZamani >= bas && u.KalkisZamani < son);
+        }
+
+        sorgu = arama.Siralama switch
+        {
+            "fiyat" => sorgu.OrderBy(u => u.EconomyFiyat ?? u.BusinessFiyat).ThenBy(u => u.KalkisZamani),
+            "sure"  => sorgu.OrderBy(u => u.VarisZamani - u.KalkisZamani).ThenBy(u => u.KalkisZamani),
+            _       => sorgu.OrderBy(u => u.KalkisZamani)
+        };
+
+        var sonuclar = await OzetSorgu(sorgu).ToListAsync();
+        return PartialView("_UcusSonuclari", sonuclar);
+    }
+
+    // GET /Ucus/Detay/5 → herkese açık uçuş detayı
+    [AllowAnonymous]
+    public async Task<IActionResult> Detay(int id)
+    {
+        var ucus = await OzetSorgu(_db.Ucuslar.Where(u => u.Id == id)).FirstOrDefaultAsync();
+        return ucus is null ? NotFound() : View(ucus);
+    }
+
+    // Arama/detay/bilet sayfalarının ortak projeksiyonu. Boş koltuk = bileti olmayan koltuk (türetilmiş, saklanmıyor).
+    internal static IQueryable<UcusOzet> OzetSorgu(IQueryable<Ucus> kaynak) =>
+        kaynak.Select(u => new UcusOzet(
+            u.Id, u.UcusKodu, u.Havayolu.Ad, u.Havayolu.IataKodu,
+            u.KalkisSehir, u.VarisSehir, u.KalkisZamani, u.VarisZamani,
+            u.UcakTipi.Ad, u.BusinessFiyat, u.EconomyFiyat,
+            u.Koltuklar.Count(k => k.Sinif == "Business" && k.Bilet == null),
+            u.Koltuklar.Count(k => k.Sinif == "Economy" && k.Bilet == null)));
+
+    private static string LikeKalibi(string metin) =>
+        metin.Trim().Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_") + "%";
+
     // ---------------------------------------------------------------- yardımcılar
 
     // SELECT koltuklari_uret(@p0) → üretilen koltuk sayısı. EF tek kolonlu sonucu "Value" adıyla bekler.
