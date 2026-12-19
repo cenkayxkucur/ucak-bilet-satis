@@ -1,0 +1,57 @@
+@model UcakTipiFormViewModel
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" placeholder="ör. Airbus A320" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+
+    @if (Model.DuzenKilitli)
+    {
+        @* Uçuşu olan tip: düzen sadece GÖSTERİLİR. Değerler gizli alanlarla geri gider;
+           değiştirilmişse sunucu reddeder (asıl kontrol controller'da). *@
+        <div class="alert alert-warning small">
+            <i class="bi bi-lock me-1"></i>Bu uçak tipini kullanan uçuşlar var; kabin düzeni değiştirilemez.
+        </div>
+        <table class="table table-sm bg-white">
+            <tr><th>Business</th><td>@Model.BusinessSira sıra · @(Model.BusinessDuzen ?? "yok")</td></tr>
+            <tr><th>Economy</th><td>@Model.EconomySira sıra · @(Model.EconomyDuzen ?? "yok")</td></tr>
+        </table>
+        <input type="hidden" asp-for="BusinessSira" />
+        <input type="hidden" asp-for="BusinessDuzen" />
+        <input type="hidden" asp-for="EconomySira" />
+        <input type="hidden" asp-for="EconomyDuzen" />
+    }
+    else
+    {
+        <p class="form-text">Düzende her harf bir koltuk, <code>-</code> bir koridordur. Örnek: <code>ABC-DEF</code> (3-3), <code>AC-DF</code> (2-2), <code>ABC-DEFG-HJK</code> (iki koridor).</p>
+        <div class="row">
+            <div class="col-6 mb-3">
+                <label asp-for="BusinessSira" class="form-label"></label>
+                <input asp-for="BusinessSira" class="form-control" />
+                <span asp-validation-for="BusinessSira" class="text-danger small"></span>
+            </div>
+            <div class="col-6 mb-3">
+                <label asp-for="BusinessDuzen" class="form-label"></label>
+                <input asp-for="BusinessDuzen" class="form-control text-uppercase" placeholder="boş = business yok" />
+                <span asp-validation-for="BusinessDuzen" class="text-danger small"></span>
+            </div>
+            <div class="col-6 mb-3">
+                <label asp-for="EconomySira" class="form-label"></label>
+                <input asp-for="EconomySira" class="form-control" />
+                <span asp-validation-for="EconomySira" class="text-danger small"></span>
+            </div>
+            <div class="col-6 mb-3">
+                <label asp-for="EconomyDuzen" class="form-label"></label>
+                <input asp-for="EconomyDuzen" class="form-control text-uppercase" />
+                <span asp-validation-for="EconomyDuzen" class="text-danger small"></span>
+            </div>
+        </div>
+    }
+
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

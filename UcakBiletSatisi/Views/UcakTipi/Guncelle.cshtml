@@ -1,0 +1,17 @@
+@model UcakTipiFormViewModel
+@{
+    ViewData["Title"] = "Uçak Tipi Güncelle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="form-section">
+            <h5><i class="bi bi-pencil-square me-2"></i>Uçak tipini güncelle</h5>
+            <partial name="_UcakTipiForm" model="Model" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
