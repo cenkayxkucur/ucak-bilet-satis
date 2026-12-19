@@ -1,10 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using UcakBiletSatisi.Data;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+// Global filtre: GET dışındaki her istekte (POST/PUT/DELETE) anti-forgery token zorunlu.
+// Her action'a [ValidateAntiForgeryToken] yazmayı unutmak artık mümkün değil.
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 // Bağlantı dizesi: geliştirmede user-secrets'tan gelir (Git'te yok).
 // Yoksa uygulama hemen, anlaşılır bir mesajla durur; ilk sorguda gizemli bir hata vermez.

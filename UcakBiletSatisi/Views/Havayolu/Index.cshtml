@@ -1,0 +1,36 @@
+@model List<HavayoluSatiri>
+@{
+    ViewData["Title"] = "Havayolları";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><i class="bi bi-building me-2"></i>Havayolları</h2>
+    <a class="btn btn-primary" asp-action="Ekle"><i class="bi bi-plus-lg me-1"></i>Yeni havayolu</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Henüz havayolu yok.</div>
+}
+else
+{
+    <table class="table table-hover align-middle bg-white shadow-sm">
+        <thead class="table-dark">
+            <tr>
+                <th>Ad</th>
+                <th>IATA</th>
+                <th class="text-end">Uçuş sayısı</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var h in Model)
+            {
+                <tr>
+                    <td>@h.Ad</td>
+                    <td><span class="badge text-bg-secondary">@h.IataKodu</span></td>
+                    <td class="text-end">@h.UcusSayisi</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
