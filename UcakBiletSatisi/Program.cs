@@ -1,7 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+using UcakBiletSatisi.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// Bağlantı dizesi: geliştirmede user-secrets'tan gelir (Git'te yok).
+// Yoksa uygulama hemen, anlaşılır bir mesajla durur; ilk sorguda gizemli bir hata vermez.
+var baglantiDizesi = builder.Configuration.GetConnectionString("UcakBilet")
+    ?? throw new InvalidOperationException(
+        "'UcakBilet' bağlantı dizesi bulunamadı. Kontrol: dotnet user-secrets list");
+
+// DbContext Scoped olarak kaydedilir: her HTTP isteği kendi context'ini alır
+// (DbContext thread-safe değil; Faz 1'de konuştuğumuz yaşam süresi kuralı).
+builder.Services.AddDbContext<UcakBiletContext>(options => options.UseNpgsql(baglantiDizesi));
 
 var app = builder.Build();
 
