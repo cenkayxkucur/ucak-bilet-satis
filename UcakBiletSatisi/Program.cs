@@ -33,6 +33,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Kültür sabit tr-TR: sayı/tarih biçimleri ve model binding sunucunun Windows diline bağlı kalmasın
+// (başka bir bilgisayarda İngilizce Windows'ta da aynı davranış).
+app.UseRequestLocalization("tr-TR");
+
 app.UseRouting();
 
 app.UseAuthorization();

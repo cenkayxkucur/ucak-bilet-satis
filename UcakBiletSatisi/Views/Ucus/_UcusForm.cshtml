@@ -1,0 +1,85 @@
+@model UcusFormViewModel
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="HavayoluId" class="form-label"></label>
+            <select asp-for="HavayoluId" asp-items="Model.Havayollari" class="form-select">
+                <option value="0">— seçin —</option>
+            </select>
+            <span asp-validation-for="HavayoluId" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="UcusKodu" class="form-label"></label>
+            <input asp-for="UcusKodu" class="form-control text-uppercase" placeholder="TK2124" />
+            <span asp-validation-for="UcusKodu" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UcakTipiId" class="form-label"></label>
+        <select asp-for="UcakTipiId" asp-items="Model.UcakTipleri" class="form-select">
+            <option value="0">— seçin —</option>
+        </select>
+        <span asp-validation-for="UcakTipiId" class="text-danger small"></span>
+        @if (Model.BiletVar)
+        {
+            <div class="form-text text-warning"><i class="bi bi-lock me-1"></i>Bu uçuşta satılmış bilet var; uçak tipi değiştirilirse veritabanı reddeder.</div>
+        }
+        else
+        {
+            <div class="form-text">Uçak tipi değişirse koltuklar yeni düzene göre yeniden üretilir.</div>
+        }
+    </div>
+
+    @* datalist: var olan şehirleri önerir ama yeni şehir yazmaya da izin verir *@
+    <datalist id="sehirler">
+        @foreach (var s in Model.Sehirler)
+        {
+            <option value="@s"></option>
+        }
+    </datalist>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="KalkisSehir" class="form-label"></label>
+            <input asp-for="KalkisSehir" class="form-control" list="sehirler" />
+            <span asp-validation-for="KalkisSehir" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="VarisSehir" class="form-label"></label>
+            <input asp-for="VarisSehir" class="form-control" list="sehirler" />
+            <span asp-validation-for="VarisSehir" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="KalkisZamani" class="form-label"></label>
+            <input asp-for="KalkisZamani" class="form-control" />   @* DateTime? → type="datetime-local" *@
+            <span asp-validation-for="KalkisZamani" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="VarisZamani" class="form-label"></label>
+            <input asp-for="VarisZamani" class="form-control" />
+            <span asp-validation-for="VarisZamani" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="BusinessFiyat" class="form-label"></label>
+            <input asp-for="BusinessFiyat" class="form-control" placeholder="Business yoksa boş" />
+            <span asp-validation-for="BusinessFiyat" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="EconomyFiyat" class="form-label"></label>
+            <input asp-for="EconomyFiyat" class="form-control" />
+            <span asp-validation-for="EconomyFiyat" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Kaydet</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

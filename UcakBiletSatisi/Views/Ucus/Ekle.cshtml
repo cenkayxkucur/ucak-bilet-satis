@@ -1,0 +1,17 @@
+@model UcusFormViewModel
+@{
+    ViewData["Title"] = "Uçuş Ekle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-section">
+            <h5><i class="bi bi-plus-circle me-2"></i>Yeni uçuş</h5>
+            <partial name="_UcusForm" model="Model" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

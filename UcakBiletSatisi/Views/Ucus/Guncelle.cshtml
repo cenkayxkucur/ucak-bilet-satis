@@ -1,0 +1,17 @@
+@model UcusFormViewModel
+@{
+    ViewData["Title"] = "Uçuş Güncelle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="form-section">
+            <h5><i class="bi bi-pencil-square me-2"></i>Uçuşu güncelle</h5>
+            <partial name="_UcusForm" model="Model" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
