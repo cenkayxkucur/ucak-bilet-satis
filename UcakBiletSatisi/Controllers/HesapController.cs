@@ -12,8 +12,8 @@ using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
-// Authentication ("kimsin?"): kayıt, giriş, çıkış. Bu controller'ın tamamı herkese açık
-// (Faz 6'daki global "varsayılan kapalı" filtresine rağmen) → [AllowAnonymous].
+// Authentication ("kimsin?"): kayıt, giriş, çıkış. Program.cs'teki global AuthorizeFilter her sayfayı kapatır;
+// giriş sayfasının kendisi kapalı olamayacağı için controller'ın tamamı [AllowAnonymous].
 [AllowAnonymous]
 public class HesapController : Controller
 {

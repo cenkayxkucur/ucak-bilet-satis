@@ -10,7 +10,8 @@ public class TasarimZamaniServisleri : IDesignTimeServices
         => services.AddSingleton<IPluralizer, TurkcePluralizer>();   // İngilizce kural yerine bizimki
 }
 
-// Tablo adlarımız Türkçe çoğul. Scaffold bu sınıfa sorar:
+// Tablo adlarımız Türkçe çoğul; EF'nin varsayılan kuralı İngilizce olduğu için bunları doğru tekilleştiremez.
+// Scaffold sınıf ve koleksiyon adlarını bu sınıfa sorar:
 //   Singularize("Biletler") → "Bilet"     (sınıf adı: tek bir bilet)
 //   Pluralize("Bilet")      → "Biletler"  (DbSet ve koleksiyon adı)
 public class TurkcePluralizer : IPluralizer
@@ -26,6 +27,8 @@ public class TurkcePluralizer : IPluralizer
         ["KoltukKilitleri"] = "KoltukKilidi",
         ["Biletler"]        = "Bilet",
         ["Sorular"]         = "Soru",
+        // sorular tablosunda kullanicilar'a giden iki FK var (soran, cevaplayan); Kullanici sınıfındaki
+        // iki koleksiyonun ayırt edilebilir adları:
         ["SorduguSorular"]     = "SoruKullanici",
         ["CevapladigiSorular"] = "SoruCevaplayan",
     };

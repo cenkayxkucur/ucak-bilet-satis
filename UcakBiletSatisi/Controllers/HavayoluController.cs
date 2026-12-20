@@ -45,7 +45,7 @@ public class HavayoluController : Controller
         var havayolu = new Havayolu
         {
             Ad       = model.Ad.Trim(),
-            IataKodu = model.IataKodu.Trim().ToUpperInvariant()  // ToUpper() DEĞİL: tr-TR'de "i" → "İ"
+            IataKodu = model.IataKodu.Trim().ToUpperInvariant()  // ToUpper() değil: tr-TR kültüründe "i" → "İ" olur
         };
         _db.Havayollari.Add(havayolu);
 
@@ -81,7 +81,8 @@ public class HavayoluController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        // Eski projedeki _db.Update(...) yerine: önce yükle (yoksa 404), sonra sadece formdaki alanları değiştir.
+        // Yükle → değiştir → kaydet: kayıt yoksa 404 döner; _db.Update(...) gibi tüm kolonları körlemesine
+        // yazmak yerine EF sadece değişen kolonları UPDATE eder.
         var havayolu = await _db.Havayollari.FindAsync(id);
         if (havayolu is null)
             return NotFound();
@@ -91,7 +92,7 @@ public class HavayoluController : Controller
 
         try
         {
-            await _db.SaveChangesAsync();   // EF sadece DEĞİŞEN kolonları UPDATE eder
+            await _db.SaveChangesAsync();
         }
         catch (DbUpdateException ex) when (IataCakismasi(ex))
         {

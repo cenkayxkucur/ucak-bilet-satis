@@ -6,12 +6,12 @@ using UcakBiletSatisi.Data;
 
 namespace UcakBiletSatisi.Services;
 
-// Faz 8 — Çerezdeki rol ile veritabanındaki rolü her istekte karşılaştırır.
-// Sorun: rol, girişte çereze yazılır. Admin birinin rolünü değiştirirse, o kişi çerez süresince ESKİ rolle
-// devam ederdi (ör. Personel'likten alınan biri hâlâ uçuş silebilirdi).
-// Çözüm: CookieAuthenticationEvents.OnValidatePrincipal → her istekte tek küçük sorgu:
-//   - kullanıcı silinmişse → oturum geçersiz (çıkış)
-//   - rolü değişmişse → çerez YENİ rolle yeniden yazılır (değişiklik bir sonraki istekte etkili)
+// Çerezdeki rol ile veritabanındaki rolü her istekte karşılaştırır (Program.cs → OnValidatePrincipal).
+// Neden: rol girişte çereze yazılır. Admin birinin rolünü değiştirdiğinde (AdminController.RolDegistir)
+// bu kontrol olmasa kişi çerez süresince eski rolüyle devam ederdi; ör. Personel'likten alınan biri
+// hâlâ uçuş silebilirdi. Her istekte tek küçük sorgu çalışır:
+//   - kullanıcı silinmişse → oturum geçersiz sayılır ve çerez silinir
+//   - rolü değişmişse → aynı istek yeni rolle değerlendirilir, çerez yeni rolle yeniden yazılır
 public static class OturumDogrulayici
 {
     public static async Task DogrulaAsync(CookieValidatePrincipalContext ctx)

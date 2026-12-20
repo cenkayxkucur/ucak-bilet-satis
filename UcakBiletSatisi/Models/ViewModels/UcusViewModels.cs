@@ -10,7 +10,7 @@ namespace UcakBiletSatisi.Models.ViewModels;
 public record UcusSatiri(int Id, string UcusKodu, string Havayolu, string KalkisSehir, string VarisSehir,
                          DateTime KalkisZamani, string UcakTipi, int KoltukSayisi, int SatilanBilet);
 
-// Herkese açık arama sonucu / uçuş detayı (Faz 7)
+// Herkese açık arama sonucu, uçuş detayı ve koltuk sayfasının üst bilgisi (UcusController.OzetSorgu doldurur)
 public record UcusOzet(int Id, string UcusKodu, string Havayolu, string IataKodu,
                        string KalkisSehir, string VarisSehir, DateTime KalkisZamani, DateTime VarisZamani,
                        string UcakTipi, decimal? BusinessFiyat, decimal? EconomyFiyat,

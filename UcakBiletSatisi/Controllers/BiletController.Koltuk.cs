@@ -9,16 +9,18 @@ using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
-// BiletController'ın ikinci yarısı (partial): koltuk haritası, 10 dakikalık kilit ve satın alma (Faz 7).
-// Kurallar (YOL_HARITASI Bölüm 4):
-//  - Koltuğun durumu SAKLANMAZ, her sorguda hesaplanır: bilet varsa dolu; geçerli kilit varsa kilitli; yoksa boş.
+// BiletController'ın ikinci yarısı (partial): koltuk haritası, süreli koltuk kilidi ve satın alma.
+// İstemci tarafı: wwwroot/js/bilet-al.js · Süre ayarı: appsettings.json "KoltukKilidi"
+// Kurallar:
+//  - Koltuğun durumu saklanmaz, her sorguda hesaplanır: bilet varsa dolu; geçerli kilit varsa kilitli; yoksa boş.
 //  - Kilidin geçerliliği "bitis_zamani > now()" (DB saati). Süresi dolan kilit, silinmemiş olsa da geçersizdir.
-//  - Yarışları C# lock değil, DB'nin UNIQUE kısıtları çözer (tek doğru kaynak veritabanı).
+//  - Aynı anda gelen isteklerin yarışını C# lock değil, DB'nin UNIQUE kısıtları çözer: uygulama birden fazla
+//    süreçte çalışsa da tek doğru kaynak veritabanıdır (kanıt: YarisTesti projesi).
 public partial class BiletController
 {
     // ------------------------------------------------------------------ SAYFA
-    // GET /Bilet/Al/5 → koltuk haritası. HERKESE AÇIK: ziyaretçi koltuk seçip fiyatı görebilir, satın almak için giriş yapar.
-    // Sayfayı göstermek açık; işlemi yapmak (Kilitle/SatinAl) korumalı.
+    // GET /Bilet/Al/5 → koltuk haritası. Herkese açık: ziyaretçi koltuk seçip fiyatı görebilir, satın almak için
+    // giriş yapar. Sayfayı göstermek açık; işlemi yapmak (Kilitle/SatinAl) MusteriIslemleri politikasıyla korumalı.
     [AllowAnonymous]
     public async Task<IActionResult> Al(int id)
     {
@@ -30,8 +32,8 @@ public partial class BiletController
     }
 
     // ------------------------------------------------------------------ AJAX #3 ve #12
-    // GET /Bilet/KoltukDurumlari/5 → ilk çizim ve 3 sn'lik polling. HERKESE AÇIK.
-    // Kimin kilitlediğini SÖYLEMEZ (sadece "kilitli" / "benim"): başka yolcunun kimliği sızmaz.
+    // GET /Bilet/KoltukDurumlari/5 → ilk çizim ve 3 sn'lik polling. Herkese açık.
+    // Kimin kilitlediğini söylemez (sadece "kilitli" / "benim"): başka yolcunun kimliği sızmaz.
     [AllowAnonymous]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]   // tarayıcı eski durumu önbellekten göstermesin
     public async Task<IActionResult> KoltukDurumlari(int id)
@@ -99,7 +101,7 @@ public partial class BiletController
     public async Task<IActionResult> Kilitle(int id)
     {
         var benimId = User.KullaniciId()!.Value;
-        // 🧵 T2: iki tarayıcının istekleri terminalde farklı thread numaralarıyla, aynı anda görünür
+        // Çoklu iş parçacığı T2: iki tarayıcıdan gelen istekler terminal logunda farklı thread numaralarıyla görünür
         _log.LogInformation("Kilitle BAŞLADI koltuk={Koltuk} kullanıcı={Kullanici} thread={Thread}",
             id, benimId, Environment.CurrentManagedThreadId);
 
@@ -113,14 +115,14 @@ public partial class BiletController
         if (koltuk.Dolu)
             return Conflict(new { mesaj = $"{koltuk.Etiket} satılmış." });
 
-        // Üç adım TEK transaction: ya hepsi ya hiçbiri.
+        // Üç adım tek transaction: ya hepsi ya hiçbiri.
         await using var tx = await _db.Database.BeginTransactionAsync();
         try
         {
             // 1) Kullanıcının başka bir koltuktaki eski kilidi bırakılır (kullanıcı başına tek kilit: uq_..._kullanici)
             await _db.KoltukKilitleri.Where(k => k.KullaniciId == benimId).ExecuteDeleteAsync();
 
-            // 2) Bu koltukta SÜRESİ DOLMUŞ bir kilit kaldıysa silinir (temizlik servisi henüz silmemiş olabilir)
+            // 2) Bu koltukta süresi dolmuş bir kilit kaldıysa silinir (KilitTemizlikServisi henüz silmemiş olabilir)
             await _db.KoltukKilitleri.Where(k => k.KoltukId == id && k.BitisZamani <= DateTime.UtcNow).ExecuteDeleteAsync();
 
             // 3) Yeni kilit. Bitiş zamanı DB saatiyle: now() + N dakika. {..} değerleri SQL parametresidir (enjeksiyon yok).
@@ -163,7 +165,8 @@ public partial class BiletController
     }
 
     // ------------------------------------------------------------------ AJAX #5: satın al
-    // POST /Bilet/SatinAl → sadece Musteri. JS'e GÜVENİLMEZ: kilit, fiyat, uçuş zamanı sunucuda yeniden kontrol edilir.
+    // POST /Bilet/SatinAl → sadece Musteri. İstemciden sadece koltuk ve yolcu bilgisi gelir; kilit, fiyat ve
+    // uçuş zamanı sunucuda yeniden kontrol edilir (JS'teki durum değiştirilebilir, güvenilmez).
     [HttpPost]
     [Authorize(Policy = Politikalar.MusteriIslemleri)]
     public async Task<IActionResult> SatinAl(SatinAlViewModel model)
@@ -178,8 +181,8 @@ public partial class BiletController
         await using var tx = await _db.Database.BeginTransactionAsync();
         try
         {
-            // 1) Kilidi TÜKET: sadece BENİM ve SÜRESİ DOLMAMIŞ kilidim silinebilir. Silinen 0 ise kilit yok/başkasında/süresi
-            //    doldu. Kontrol + silme TEK SQL olduğu için arada başka bir isteğin araya girme fırsatı yok.
+            // 1) Kilidi tüket: sadece bana ait ve süresi dolmamış kilit silinebilir. Silinen 0 ise kilit yok,
+            //    başkasında ya da süresi doldu. Kontrol + silme tek SQL olduğu için arada başka bir istek araya giremez.
             var tuketilen = await _db.KoltukKilitleri
                 .Where(k => k.KullaniciId == benimId && k.KoltukId == model.KoltukId && k.BitisZamani > DateTime.UtcNow)
                 .ExecuteDeleteAsync();
@@ -189,7 +192,7 @@ public partial class BiletController
                 return Conflict(new { mesaj = "Koltuk seçiminin süresi doldu ya da koltuk sende değil. Lütfen koltuğu yeniden seç." });
             }
 
-            // 2) Fiyat formdan DEĞİL, koltuğun sınıfına göre uçuştan okunur
+            // 2) Fiyat formdan değil, koltuğun sınıfına göre uçuştan okunur
             var koltuk = await _db.Koltuklar.Where(k => k.Id == model.KoltukId)
                 .Select(k => new { k.Sinif, k.Ucus.BusinessFiyat, k.Ucus.EconomyFiyat, k.Ucus.KalkisZamani })
                 .SingleAsync();
@@ -229,10 +232,16 @@ public partial class BiletController
             await tx.RollbackAsync();
             return Conflict(new { mesaj = "Bu koltuk az önce satıldı." });
         }
+        // Rastgele bilet numarası çakıştı (çok düşük olasılık). Geri alma kilidi de geri getirir; kullanıcı tekrar deneyebilir.
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { ConstraintName: "uq_biletler_bilet_no" })
+        {
+            await tx.RollbackAsync();
+            return Conflict(new { mesaj = "Bilet numarası üretilemedi; lütfen Satın al düğmesine tekrar bas." });
+        }
     }
 
-    // UB + 10 karakter; karışan harfler (0/O, 1/I) yok. Kriptografik rastgele. Çakışırsa uq_biletler_bilet_no reddeder
-    // (32^10 ≈ 10^15 olasılık; pratikte olmaz, olursa kullanıcı tekrar dener).
+    // UB + 10 karakter; karışan harfler (0/O, 1/I) yok. Kriptografik rastgele (tahmin edilemez).
+    // 32^10 ≈ 10^15 olasılık; çakışırsa uq_biletler_bilet_no reddeder ve SatinAl 409 döner.
     private static string YeniBiletNo() =>
         "UB" + new string(RandomNumberGenerator.GetItems<char>("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 10));
 }

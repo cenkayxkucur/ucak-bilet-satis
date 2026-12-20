@@ -7,7 +7,7 @@ using UcakBiletSatisi.Services;
 
 namespace UcakBiletSatisi.Controllers;
 
-// Faz 8 — Admin paneli: dashboard + kullanıcı/rol yönetimi. Tamamı sadece Admin.
+// Admin paneli: dashboard + kullanıcı/rol yönetimi. Tamamı sadece Admin.
 [Authorize(Policy = Politikalar.SadeceAdmin)]
 public class AdminController : Controller
 {

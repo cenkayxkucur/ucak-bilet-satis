@@ -35,14 +35,22 @@ else
                     <div class="small text-muted text-center mt-1">@u.KalkisZamani.TrSaat("dd MMMM yyyy, dddd")</div>
                 </div>
                 <div class="col-md-2 small">
+                    @* Fiyatı olmayan sınıf o uçakta yoktur (fiyat kuralı: UcusController.FiyatKurallariniDenetle) *@
                     @if (u.BusinessFiyat is not null) { <div><span class="badge badge-sinif badge-business">Business</span> @u.BosBusiness boş</div> }
-                    <div><span class="badge badge-sinif badge-economy">Economy</span> @u.BosEconomy boş</div>
+                    @if (u.EconomyFiyat is not null) { <div><span class="badge badge-sinif badge-economy">Economy</span> @u.BosEconomy boş</div> }
                 </div>
                 <div class="col-md-3 text-end">
                     <div class="fiyat-sinif">en düşük</div>
                     <div class="fiyat">@u.EnDusukFiyat?.ToString("N0") ₺</div>
                     <a asp-controller="Ucus" asp-action="Detay" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
-                    <a asp-controller="Bilet" asp-action="Al" asp-route-id="@u.Id" class="btn btn-sm btn-primary">Koltuk seç</a>
+                    @if (u.BosKoltuk > 0)
+                    {
+                        <a asp-controller="Bilet" asp-action="Al" asp-route-id="@u.Id" class="btn btn-sm btn-primary">Koltuk seç</a>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Dolu</span>
+                    }
                 </div>
             </div>
         </div>

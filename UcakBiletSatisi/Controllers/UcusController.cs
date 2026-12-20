@@ -49,6 +49,7 @@ public class UcusController : Controller
     {
         var tip = await _db.UcakTipleri.FindAsync(model.UcakTipiId);
         FiyatKurallariniDenetle(model, tip);              // uçakta olmayan sınıfa fiyat girilemez / olan sınıf fiyatsız olamaz
+        await HavayoluDenetle(model);
 
         if (!ModelState.IsValid)
         {
@@ -66,7 +67,8 @@ public class UcusController : Controller
             _db.Ucuslar.Add(ucus);
             await _db.SaveChangesAsync();                 // INSERT ucuslar → ucus.Id dolar
 
-            // Koltuk üretimi DB'deki TEK KAYNAK fonksiyonda (Ders 2.3). Parametre güvenli ({} → @p0).
+            // Koltuklar DB'deki koltuklari_uret fonksiyonuyla üretilir (01_schema.sql); seed de aynı fonksiyonu
+            // kullanır, kabin düzeninden koltuk çıkarma kuralı tek yerde durur.
             var uretilen = await KoltuklariUret(ucus.Id);
 
             await tx.CommitAsync();
@@ -119,6 +121,7 @@ public class UcusController : Controller
         model.BiletVar = await _db.Biletler.AnyAsync(b => b.Koltuk.UcusId == id);
         var tip = await _db.UcakTipleri.FindAsync(model.UcakTipiId);
         FiyatKurallariniDenetle(model, tip);
+        await HavayoluDenetle(model);
 
         if (!ModelState.IsValid)
         {
@@ -136,7 +139,8 @@ public class UcusController : Controller
             {
                 // Uçak değişti → eski koltuklar silinir, yenileri üretilir.
                 // Bilet satılmışsa ON DELETE RESTRICT (fk_biletler_koltuk) silmeyi reddeder → hepsi geri alınır.
-                // Kural uygulamada "if" ile değil, DB'de duruyor (Ders 2.1 kapasite kararı).
+                // "Bilet var mı?" kontrolü burada if ile değil, DB kısıtıyla yapılır: kontrol ile silme
+                // arasında satılan bir bilet de yakalanır.
                 await _db.Koltuklar.Where(k => k.UcusId == id).ExecuteDeleteAsync();
             }
 
@@ -183,7 +187,7 @@ public class UcusController : Controller
         }
     }
 
-    // GET /Ucus/Yolcular/5 → bir uçuşun yolcu listesi (Personel/Admin; yetki Faz 6'da)
+    // GET /Ucus/Yolcular/5 → bir uçuşun yolcu listesi (Personel/Admin: sınıf seviyesindeki politika)
     public async Task<IActionResult> Yolcular(int id)
     {
         var ucus = await _db.Ucuslar.Where(u => u.Id == id)
@@ -205,7 +209,7 @@ public class UcusController : Controller
         return View(yolcular);
     }
 
-    // ================================================================ HERKESE AÇIK (Faz 7)
+    // ================================================================ HERKESE AÇIK
 
     // GET /Ucus/Ara?kalkis=ist&varis=ank&tarih=2026-12-20&siralama=fiyat → AJAX #2
     // Tam sayfa değil, sadece sonuç listesinin HTML'i (PartialView) döner; JS onu #sonuclar içine koyar.
@@ -215,8 +219,8 @@ public class UcusController : Controller
         // Geçmiş uçuşlar aramada çıkmaz (DateTime.UtcNow → SQL now())
         var sorgu = _db.Ucuslar.Where(u => u.KalkisZamani > DateTime.UtcNow);
 
-        // ILIKE + ICU tr-TR: "ist" → "İstanbul" eşleşir (Faz 0'da test ettiğimiz Türkçe büyük/küçük harf).
-        // Kullanıcının yazdığı % ve _ joker karakter sayılmasın diye kaçışlanır. Başı eşleşmesi: "ank" → Ankara.
+        // ILIKE büyük/küçük harf duyarsız; veritabanı ICU tr-TR ile kurulduğu için "ist" → "İstanbul" eşleşir.
+        // Başı eşleşmesi: "ank" → Ankara. Kullanıcının yazdığı % ve _ joker sayılmasın diye kaçışlanır (LikeKalibi).
         if (!string.IsNullOrWhiteSpace(arama.Kalkis))
             sorgu = sorgu.Where(u => EF.Functions.ILike(u.KalkisSehir, LikeKalibi(arama.Kalkis)));
         if (!string.IsNullOrWhiteSpace(arama.Varis))
@@ -285,7 +289,8 @@ public class UcusController : Controller
     {
         if (tip is null)
         {
-            ModelState.AddModelError(nameof(m.UcakTipiId), "Geçerli bir uçak tipi seçilmelidir.");
+            if (m.UcakTipiId > 0)   // 0 = "seçin" satırı; onun mesajını [Range] zaten veriyor
+                ModelState.AddModelError(nameof(m.UcakTipiId), "Geçerli bir uçak tipi seçilmelidir.");
             return;
         }
         if (tip.BusinessSira > 0 && m.BusinessFiyat is null)
@@ -296,6 +301,14 @@ public class UcusController : Controller
             ModelState.AddModelError(nameof(m.EconomyFiyat), "Bu uçakta Economy var; fiyatı girilmelidir.");
         if (tip.EconomySira == 0 && m.EconomyFiyat is not null)
             ModelState.AddModelError(nameof(m.EconomyFiyat), "Bu uçakta Economy yok; fiyat boş bırakılmalıdır.");
+    }
+
+    // Listede olmayan bir id (form elle değiştirilmiş) INSERT'te fk_ucuslar_havayolu hatasıyla 500'e düşmesin,
+    // formda anlaşılır bir mesaj olarak dönsün.
+    private async Task HavayoluDenetle(UcusFormViewModel m)
+    {
+        if (m.HavayoluId > 0 && !await _db.Havayollari.AnyAsync(h => h.Id == m.HavayoluId))
+            ModelState.AddModelError(nameof(m.HavayoluId), "Geçerli bir havayolu seçilmelidir.");
     }
 
     private async Task SecenekleriDoldur(UcusFormViewModel m)

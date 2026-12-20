@@ -40,8 +40,9 @@ public partial class BiletController : Controller
         return View(liste);
     }
 
-    // GET /Bilet/Detay/5 → giriş gerekli (global filtre) + SAHİPLİK kontrolü.
-    // Eski projede /Bilet/Onay/{id} herkese açıktı: id'yi değiştiren başkasının biletini (TC, telefon) görüyordu (IDOR).
+    // GET /Bilet/Detay/5 → giriş gerekli (global filtre) + sahiplik kontrolü.
+    // Giriş yapmış olmak yetmez: adresteki id'yi değiştiren müşteri başkasının biletini (yolcu adı, TC)
+    // görememeli (IDOR açığı). Bileti sadece sahibi ve destek amaçlı Admin/Personel görür.
     public async Task<IActionResult> Detay(int id)
     {
         var bilet = await _db.Biletler
@@ -63,9 +64,9 @@ public partial class BiletController : Controller
             return NotFound();
 
         var benim   = bilet.KullaniciId == User.KullaniciId();
-        var yonetim = User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Personel);   // destek amaçlı görebilir
+        var yonetim = User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Personel);
         if (!benim && !yonetim)
-            return Forbid();       // 403 → ErisimEngellendi sayfası. "Giriş yapmış olmak" YETMEZ; bilet SENİN olmalı.
+            return Forbid();       // 403 → Hesap/ErisimEngellendi sayfası
 
         return View(bilet);
     }
@@ -88,7 +89,7 @@ public partial class BiletController : Controller
         if (bilet.KalkisZamani <= DateTime.UtcNow)
             return Conflict(new { mesaj = "Kalkmış bir uçuşun bileti iptal edilemez." });
 
-        // Koşulda sahiplik TEKRAR var: kontrol ile silme arasında bir şey değişse bile başkasının bileti silinemez.
+        // Koşulda sahiplik tekrar var: kontrol ile silme arasında bir şey değişse bile başkasının bileti silinemez.
         // Koltuğun "dolu" bilgisi saklanmadığı için ayrıca güncellenecek bir şey yok: bilet silinince koltuk boşalır.
         var silinen = await _db.Biletler.Where(b => b.Id == id && b.KullaniciId == benimId).ExecuteDeleteAsync();
         return silinen == 1

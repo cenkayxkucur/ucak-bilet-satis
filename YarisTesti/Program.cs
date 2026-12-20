@@ -1,5 +1,5 @@
 // =====================================================================
-// YarisTesti — 🧵 T4: N görev AYNI ANDA aynı koltuğa saldırır; veritabanı kısıtı sadece 1'ine izin verir.
+// YarisTesti — çoklu iş parçacığı T4: N görev aynı anda aynı koltuğa saldırır; veritabanı kısıtı sadece 1'ine izin verir.
 // Çalıştırma (repo kökünde):  dotnet run --project YarisTesti -- 20
 //
 // Neyi kanıtlar?
@@ -9,7 +9,7 @@
 //
 // Senaryo 1 — KİLİT yarışı:  N farklı müşteri aynı koltuğu kilitlemeye çalışır → uq_koltuk_kilitleri_koltuk
 // Senaryo 2 — SATIŞ yarışı:  N farklı müşteri aynı koltuğa bilet yazmaya çalışır → uq_biletler_koltuk
-// Test için geçici kullanıcılar (yaris.N@ucakbilet.test) oluşturulur ve sonunda HER ŞEY silinir.
+// Test için geçici kullanıcılar (yaris.N@ucakbilet.test) oluşturulur; test verisinin tamamı sonunda silinir.
 // =====================================================================
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;

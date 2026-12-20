@@ -35,7 +35,8 @@ public class BiletDetayViewModel
     public string MaskeliTc => YolcuTc.Length == 11 ? $"{YolcuTc[..3]}******{YolcuTc[^2..]}" : "***";
 }
 
-// Satın alma isteği (AJAX POST /Bilet/SatinAl). Koltuk ve uçuş JS'ten gelir ama sunucu HER ŞEYİ yeniden kontrol eder.
+// Satın alma isteği (AJAX POST /Bilet/SatinAl, gönderen: bilet-al.js). Fiyat ve uçuş istemciden gelmez;
+// koltuk kimliği gelir ama kilidin gerçekten bu kullanıcıda olduğu sunucuda kontrol edilir.
 public class SatinAlViewModel
 {
     [Range(1, int.MaxValue)]
@@ -61,7 +62,7 @@ public class BiletAlViewModel
     public int KilitSuresiDakika { get; set; }
 }
 
-// TC kimlik no algoritma kontrolü. DB sadece BİÇİMİ denetler (11 hane, 0 ile başlamaz);
+// TC kimlik no algoritma kontrolü. DB sadece biçimi denetler (ck_biletler_tc: 11 hane, 0 ile başlamaz);
 // 10. ve 11. hanenin hesaplanması (sağlama) uygulamada.
 public class TcKimlikNoAttribute : ValidationAttribute
 {

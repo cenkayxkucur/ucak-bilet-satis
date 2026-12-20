@@ -104,7 +104,7 @@ CREATE TABLE koltuklar (
     sira_no  integer     NOT NULL,     -- sayı: 2 < 10 doğru sıralanır ("10A" < "2A" sorunu yok)
     harf     char(1)     NOT NULL,
     sinif    varchar(10) NOT NULL,
-    -- Aynı uçuşta iki "12A" olamaz (eski projedeki çift koltuk hatasının çözümü)
+    -- Aynı uçuşta iki "12A" olamaz
     CONSTRAINT uq_koltuklar_ucus_sira_harf UNIQUE (ucus_id, sira_no, harf),
     CONSTRAINT ck_koltuklar_sira  CHECK (sira_no > 0),
     CONSTRAINT ck_koltuklar_harf  CHECK (harf ~ '^[A-K]$'),
@@ -182,7 +182,8 @@ CREATE INDEX idx_sorular_cevaplayan   ON sorular (cevaplayan_id);
 
 -- ---------------------------------------------------------------------
 -- koltuklari_uret: uçuşun koltuklarını uçak tipinin düzeninden üretir.
--- TEK KAYNAK: seed de, uygulama (Faz 4) da bunu çağırır.
+-- Tek kaynak: hem 02_seed.sql hem uygulama (UcusController: uçuş ekleme ve
+-- uçak tipi değişikliği) koltukları bu fonksiyonla üretir.
 -- Dönüş: üretilen koltuk sayısı. İkinci kez çağrılırsa UNIQUE hatası verir.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION koltuklari_uret(p_ucus_id integer)
@@ -213,7 +214,7 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- UYGULAMA KULLANICISININ YETKİLERİ (en az yetki ilkesi)
--- Önkoşul: ucakbilet_app rolü bir kez oluşturulmuş olmalı (Ders 3.2, Adım 1-2).
+-- Önkoşul: ucakbilet_app rolü bir kez oluşturulmuş olmalı (README.md → Kurulum, 2. adım).
 -- Tablolar silinip yeniden kurulunca yetkiler de gider; bu yüzden şemanın içinde.
 -- ---------------------------------------------------------------------
 GRANT USAGE ON SCHEMA public TO ucakbilet_app;                        -- şemadaki nesneleri görebilir

@@ -45,7 +45,7 @@ public class UcakTipiFormViewModel : IValidatableObject
     [RegularExpression(KabinDuzeni.Desen, ErrorMessage = "{0} harf ve koridor (-) içermeli, ör. ABC-DEF.")]
     public string? EconomyDuzen { get; set; }
 
-    // Sunucu hesaplar (bu tipi kullanan uçuş var mı?). Formdan ASLA bağlanmaz.
+    // Sunucu hesaplar (bu tipi kullanan uçuş var mı?). [BindNever]: formdan gönderilse bile bağlanmaz.
     [BindNever]
     public bool DuzenKilitli { get; set; }
 
@@ -71,7 +71,8 @@ public class UcakTipiFormViewModel : IValidatableObject
         if (sira == 0 && duzenVar)
             yield return new ValidationResult($"{sinif} sırası yoksa düzen boş bırakılmalıdır.", [alan]);
 
-        // DB'nin KONTROL EDEMEDİĞİ kural: aynı harf iki kez → koltuk üretimi UNIQUE hatası verirdi
+        // DB'nin CHECK ile denetleyemediği kural: aynı harf iki kez yazılırsa koltuklari_uret aynı koltuğu iki kez
+        // üretmeye çalışır ve uq_koltuklar_ucus_sira_harf hatası verirdi
         if (duzenVar)
         {
             var harfler = duzen!.ToUpperInvariant().Where(char.IsLetter).ToList();

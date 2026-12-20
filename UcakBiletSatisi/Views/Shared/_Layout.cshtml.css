@@ -1,3 +1,3 @@
-﻿/* Layout'a özel (CSS isolation) stiller. Şablondan gelen kurallar kaldırıldı:
-   özellikle ".footer { position: absolute; bottom: 0 }" footer'ı uzun sayfalarda içeriğin ÜSTÜNE bindiriyordu
-   (arama sonuçları footer'ın altında kalıyordu). Tasarımın tamamı wwwroot/css/site.css'te (eski projeden). */
+﻿/* Layout'a özel (CSS isolation) stiller. Proje şablonundan gelen kurallar bilerek kaldırıldı:
+   ".footer { position: absolute; bottom: 0 }" footer'ı uzun sayfalarda içeriğin üstüne bindiriyordu.
+   Sitenin tüm stilleri wwwroot/css/site.css'te. */

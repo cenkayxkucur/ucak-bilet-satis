@@ -2,15 +2,16 @@
 // site.js — tüm sayfalarda yüklenen ortak JavaScript (jQuery)
 // =====================================================================
 
-// 1) Tüm jQuery AJAX isteklerine anti-forgery token BAŞLIĞI ekle.
-//    Sunucudaki global filtre POST isteklerinde bunu bekler; tek yerde ayarlandığı için unutulamaz.
+// 1) Tüm jQuery AJAX isteklerine anti-forgery token başlığı ekle.
+//    Sunucudaki global filtre (Program.cs → AutoValidateAntiforgeryToken) POST isteklerinde bunu bekler.
+//    Token, _Layout.cshtml'deki @Html.AntiForgeryToken() gizli alanından okunur.
 $(function () {
     const token = $('input[name="__RequestVerificationToken"]').first().val();
     $.ajaxSetup({ headers: { 'RequestVerificationToken': token } });
 });
 
 // 2) Sayfa yenilenmeden mesaj göster (TempData'nın AJAX karşılığı).
-//    .text(): sunucudan gelen metin HTML olarak YORUMLANMAZ → XSS olmaz.
+//    .text(): sunucudan gelen metin HTML olarak yorumlanmaz → XSS olmaz.
 function bildirimGoster(tur, mesaj) {
     const $kutu = $('<div>', { 'class': `alert alert-${tur} alert-dismissible fade show`, role: 'alert' })
         .text(mesaj)

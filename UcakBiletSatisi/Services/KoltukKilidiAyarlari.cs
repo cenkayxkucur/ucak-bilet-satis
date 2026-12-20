@@ -1,7 +1,8 @@
 namespace UcakBiletSatisi.Services;
 
 // appsettings.json → "KoltukKilidi": { "SureDakika": 10, "TemizlikSaniye": 60 }
-// Options deseni: ayarlar koda gömülmez; demoda appsettings.Development.json'dan 1 dakikaya düşürülebilir.
+// Options deseni: süreler koda gömülmez. Demo başlatma profili (Properties/launchSettings.json → "demo")
+// ortam değişkeniyle süreyi 1 dakikaya düşürür: dotnet run --launch-profile demo
 public class KoltukKilidiAyarlari
 {
     public const string Bolum = "KoltukKilidi";

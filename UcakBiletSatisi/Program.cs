@@ -7,21 +7,21 @@ using UcakBiletSatisi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Global filtre: GET dışındaki her istekte (POST/PUT/DELETE) anti-forgery token zorunlu.
-// Her action'a [ValidateAntiForgeryToken] yazmayı unutmak artık mümkün değil.
 builder.Services.AddControllersWithViews(options =>
 {
+    // GET dışındaki her istekte (POST/PUT/DELETE) anti-forgery token zorunlu (CSRF koruması).
+    // Global olduğu için tek tek action'lara [ValidateAntiForgeryToken] yazmak gerekmez, unutulamaz.
+    // AJAX isteklerinde token başlıkta gelir: wwwroot/js/site.js → $.ajaxSetup.
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 
-    // Faz 6 — "VARSAYILAN KAPALI": her action giriş ister. Herkese açık olanlar [AllowAnonymous] ile
-    // TEK TEK açılır. Yeni bir controller yazıp yetkiyi unutursak sayfa açık kalmaz, kapalı kalır.
+    // Varsayılan kapalı yetkilendirme: her action giriş ister. Herkese açık sayfalar [AllowAnonymous] ile
+    // tek tek açılır. Yetkisi yazılmamış yeni bir sayfa böylece açık değil, kapalı kalır.
     options.Filters.Add(new AuthorizeFilter());
 });
 
-// Faz 6 — İsimli politikalar: kural TEK YERDE. Controller'da [Authorize(Policy = Politikalar.YonetimEkibi)].
-// [Authorize(Roles = "Admin,Personel")] de aynı işi yapar; ama rol listesi her controller'a ayrı ayrı yazılır,
-// değişince hepsini bulmak gerekir. Politikada sadece burası değişir.
+// İsimli politikalar: hangi rolün neye erişeceği tek yerde tanımlanır, controller'lar sadece adı kullanır:
+// [Authorize(Policy = Politikalar.YonetimEkibi)]. Rol listesi değişirse sadece burası değişir.
+// Ad sabitleri: Services/KullaniciUzantilari.cs
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Politikalar.SadeceAdmin,      p => p.RequireRole(Roller.Admin))
     .AddPolicy(Politikalar.YonetimEkibi,     p => p.RequireRole(Roller.Admin, Roller.Personel))
@@ -33,19 +33,22 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("UcakBilet")
     ?? throw new InvalidOperationException(
         "'UcakBilet' bağlantı dizesi bulunamadı. Kontrol: dotnet user-secrets list");
 
-// DbContext Scoped olarak kaydedilir: her HTTP isteği kendi context'ini alır
-// (DbContext thread-safe değil; Faz 1'de konuştuğumuz yaşam süresi kuralı).
+// DbContext Scoped kaydedilir: her HTTP isteği kendi context'ini alır, istek bitince atılır.
+// DbContext thread-safe olmadığı için aynı nesne iki isteğe paylaştırılmaz.
 builder.Services.AddDbContext<UcakBiletContext>(options => options.UseNpgsql(baglantiDizesi));
 
-// ------------------------------------------------------------------ KOLTUK KİLİDİ (Faz 7)
-// Options deseni: appsettings.json "KoltukKilidi" bölümü → KoltukKilidiAyarlari (controller'a IOptions ile gelir)
+// ------------------------------------------------------------------ KOLTUK KİLİDİ
+// Options deseni: appsettings.json "KoltukKilidi" bölümü → KoltukKilidiAyarlari.
+// BiletController ve KilitTemizlikServisi bu değerleri IOptions<KoltukKilidiAyarlari> ile alır.
 builder.Services.Configure<KoltukKilidiAyarlari>(builder.Configuration.GetSection(KoltukKilidiAyarlari.Bolum));
 
-// 🧵 T3: uygulama açık olduğu sürece arka planda çalışan temizlik işi (Singleton yaşam süresi)
+// Çoklu iş parçacığı T3: uygulama açık olduğu sürece arka planda çalışan kilit temizliği (Singleton yaşam süresi)
 builder.Services.AddHostedService<KilitTemizlikServisi>();
 
-// ------------------------------------------------------------------ AUTHENTICATION (Faz 5)
-// Kendi tablolarımız (kullanicilar/roller) + BCrypt + çerez. ASP.NET Identity kullanılmıyor (DB-First uyumu).
+// ------------------------------------------------------------------ AUTHENTICATION
+// Kendi tablolarımız (kullanicilar/roller) + BCrypt + çerez. ASP.NET Identity kullanılmıyor: Identity kendi
+// tablolarını code-first oluşturur; bu projede şema önce SQL ile tasarlandı (DB-First).
+// Giriş/kayıt: Controllers/HesapController.cs
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -75,17 +78,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             return Task.CompletedTask;
         };
 
-        // Faz 8: rol değişikliği / hesap silinmesi çerez süresini beklemeden etkili olsun (Services/OturumDogrulayici.cs)
+        // Her istekte çerezdeki rol DB ile karşılaştırılır: rol değişikliği ve hesap silinmesi
+        // çerez süresinin dolmasını beklemeden etkili olur (Services/OturumDogrulayici.cs).
         options.Events.OnValidatePrincipal = OturumDogrulayici.DogrulaAsync;
     });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Geliştirmede ayrıntılı hata sayfası; diğer ortamlarda kullanıcıya genel hata sayfası (Views/Shared/Error.cshtml)
+// ve HSTS (tarayıcı bu siteye bir süre sadece HTTPS ile bağlanır).
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

@@ -1,5 +1,6 @@
 // =====================================================================
-// bilet-al.js — Koltuk haritası, 10 dakikalık kilit ve satın alma (/Bilet/Al/{ucusId})
+// bilet-al.js — Koltuk haritası, süreli koltuk kilidi ve satın alma (/Bilet/Al/{ucusId})
+// Sunucu tarafı: Controllers/BiletController.Koltuk.cs · Sayfa: Views/Bilet/Al.cshtml
 //
 //  #3  Harita sunucudan JSON ile çekilip jQuery ile çizilir ($.getJSON + DOM'a buton ekleme)
 //  #4  Koltuğa tıklayınca seçim ve fiyat paneli güncellenir
@@ -11,7 +12,8 @@
 //  #5  Satın alma ($.ajax POST + anti-forgery başlığı site.js'te global)
 //  #10 401 → giriş sayfasına (dönüşte aynı koltuk), 403 → "müşteri hesabıyla" uyarısı
 //
-// JS sadece GÖSTERİR. Kilit, süre, fiyat ve sahiplik kararlarını SUNUCU verir; JS'e güvenilmez.
+// JS sadece gösterir. Kilit, süre, fiyat ve sahiplik kararlarını sunucu verir; tarayıcıdaki durum
+// kullanıcı tarafından değiştirilebileceği için hiçbir karar JS'e bırakılmaz.
 // =====================================================================
 $(function () {
     const $uygulama = $('#koltukUygulamasi');

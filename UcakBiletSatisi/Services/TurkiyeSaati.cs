@@ -1,8 +1,8 @@
 namespace UcakBiletSatisi.Services;
 
-// Veritabanındaki tüm zamanlar timestamptz (bir AN, UTC olarak okunur/yazılır).
-// Kullanıcı ise Türkiye saatiyle görür ve girer. Çeviri SADECE bu sınıfta yapılır
-// (Ders 2.2 kararı: tek tip zaman, gösterimde Türkiye saati).
+// Veritabanındaki tüm zamanlar timestamptz: saat dilimi olmayan bir an; Npgsql UTC olarak okur/yazar.
+// Kullanıcı ise Türkiye saatiyle görür ve girer. Çeviri sadece bu sınıfta yapılır; controller ve view'lar
+// zaman dilimi hesabı yapmaz (gösterim: .TrSaat(), form → DB: TurkiyedenUtcye).
 public static class TurkiyeSaati
 {
     // IANA kimliği; .NET 6+ Windows'ta da çalışır. Bulunamazsa Windows'un kendi kimliği.

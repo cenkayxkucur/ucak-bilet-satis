@@ -4,19 +4,20 @@ using UcakBiletSatisi.Data;
 
 namespace UcakBiletSatisi.Services;
 
-// 🧵 T3 — BackgroundService: HTTP isteklerinden BAĞIMSIZ, uygulama açık olduğu sürece kendi thread'inde çalışan iş.
-// Görevi sadece TABLO TEMİZLİĞİ: süresi dolmuş kilitleri siler.
-// Doğruluk buna bağlı DEĞİL: her sorgu zaten "bitis_zamani > now()" koşuluyla süresi dolmuş kilidi geçersiz sayar.
-// Bu servis hiç çalışmasa da sistem doğru çalışır; sadece tabloda eski satırlar birikir.
+// Çoklu iş parçacığı T3 — BackgroundService: HTTP isteklerinden bağımsız, uygulama açık olduğu sürece
+// arka planda çalışan iş. Görevi sadece tablo temizliği: süresi dolmuş koltuk kilitlerini siler.
+// Doğruluk bu servise bağlı değil: kilidi okuyan her sorgu "bitis_zamani > now()" koşuluyla süresi dolmuş
+// kilidi zaten geçersiz sayar (BiletController.Koltuk.cs). Servis hiç çalışmasa da sistem doğru çalışır;
+// sadece tabloda eski satırlar birikir. Kayıt: Program.cs → AddHostedService.
 public class KilitTemizlikServisi : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<KilitTemizlikServisi> _log;
     private readonly KoltukKilidiAyarlari _ayarlar;
 
-    // DİKKAT: BackgroundService Singleton'dır; DbContext ise Scoped. Singleton'a DbContext enjekte edilirse
-    // tek bir context sonsuza kadar yaşar ve farklı thread'lerden kullanılır ("captive dependency", Faz 1).
-    // Bu yüzden context'i her turda IServiceScopeFactory ile KISA ÖMÜRLÜ bir scope içinde alıyoruz.
+    // BackgroundService Singleton'dır, DbContext ise Scoped. Singleton'a DbContext enjekte edilirse tek bir
+    // context uygulama boyunca yaşar ve farklı thread'lerden kullanılır ("captive dependency").
+    // Bu yüzden context her turda IServiceScopeFactory ile kısa ömürlü bir scope içinde alınır.
     public KilitTemizlikServisi(IServiceScopeFactory scopeFactory, ILogger<KilitTemizlikServisi> log,
                                 IOptions<KoltukKilidiAyarlari> ayarlar)
     {
@@ -41,7 +42,7 @@ public class KilitTemizlikServisi : BackgroundService
                     await using var scope = _scopeFactory.CreateAsyncScope();
                     var db = scope.ServiceProvider.GetRequiredService<UcakBiletContext>();
 
-                    // DateTime.UtcNow → SQL'de now(): karar DB saatiyle verilir.
+                    // EF, sorgu içindeki DateTime.UtcNow'ı SQL'de now()'a çevirir: karar DB saatiyle verilir.
                     var silinen = await db.KoltukKilitleri
                         .Where(k => k.BitisZamani <= DateTime.UtcNow)
                         .ExecuteDeleteAsync(durdurma);

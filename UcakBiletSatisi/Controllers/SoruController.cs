@@ -15,11 +15,11 @@ public class SoruController : Controller
 
     public SoruController(UcakBiletContext db) => _db = db;
 
-    // GET /Soru → SSS: sadece CEVAPLANMIŞ sorular, herkese açık
+    // GET /Soru → SSS: sadece cevaplanmış sorular, herkese açık
     [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
-        // Sıralama projeksiyondan ÖNCE (entity üzerinde): EF, kurucuyla oluşturulan record'un
+        // Sıralama projeksiyondan önce (entity üzerinde) yapılır: EF, kurucuyla oluşturulan record'un
         // özelliklerini SQL'e çeviremez ("could not be translated" hatası).
         var liste = await Sorgu(_db.Sorular.Where(s => s.CevapMetni != null)
                                            .OrderByDescending(s => s.CevapTarihi))
@@ -81,7 +81,8 @@ public class SoruController : Controller
 
         var cevaplayanId = User.KullaniciId();
         var metin = model.CevapMetni.Trim();
-        // ExecuteUpdate: önce SELECT yok; CHECK (cevap varsa tarih de var) iki alan AYNI sorguda dolduğu için sağlanır.
+        // ExecuteUpdate: önce SELECT yok, tek UPDATE. ck_sorular_cevap (cevap varsa tarih de var) kısıtı, iki alan
+        // aynı sorguda dolduğu için sağlanır. Daha önce cevaplanmış soruda cevap ve cevaplayan güncellenir.
         var guncellenen = await _db.Sorular.Where(s => s.Id == id)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.CevapMetni, metin)
