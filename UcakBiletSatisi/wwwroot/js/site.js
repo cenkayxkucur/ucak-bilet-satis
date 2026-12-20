@@ -19,14 +19,30 @@ function bildirimGoster(tur, mesaj) {
     $('#ajaxBildirim').empty().append($kutu);
 }
 
-// 3) Genel silme düğmesi (JS #6): <button class="js-sil" data-url="..." data-ad="...">
+// 3) Onay penceresi: tarayıcının confirm() kutusu yerine _Layout.cshtml'deki Bootstrap modal'ı (#onayModal).
+//    confirm() cevap gelene kadar sayfayı dondurur ve sonucu doğrudan döner; modal sayfayı dondurmaz,
+//    bu yüzden sonuç Promise ile gelir: if (await onayIste('Silinsin mi?', 'Sil')) { ... }
+function onayIste(metin, evetMetni) {
+    return new Promise(function (sonuc) {
+        const $modal = $('#onayModal');
+        let evet = false;
+        $('#onayMetin').text(metin);                                  // .text(): XSS yok
+        $('#onayEvet').text(evetMetni || 'Evet')
+            .off('click').on('click', function () { evet = true; bootstrap.Modal.getOrCreateInstance($modal[0]).hide(); });
+        // Pencere hangi yolla kapanırsa kapansın (Evet, Vazgeç, X, Esc, dışına tıklama) sonuç bir kez bildirilir
+        $modal.off('hidden.bs.modal').one('hidden.bs.modal', function () { sonuc(evet); });
+        bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+    });
+}
+
+// 4) Genel silme düğmesi (JS #6): <button class="js-sil" data-url="..." data-ad="...">
 //    $(document).on(...) = olay devretme: sonradan eklenen düğmeler de çalışır.
 //    Başarıda düğmenin bulunduğu tablo satırı (tr) veya kart (.card) kaybolur.
-$(document).on('click', '.js-sil', function () {
+$(document).on('click', '.js-sil', async function () {
     const $dugme = $(this);
     // data-onay varsa o soru sorulur (ör. bilet iptali), yoksa varsayılan "silinsin mi?"
     const soru = $dugme.data('onay') || `"${$dugme.data('ad')}" silinsin mi?`;
-    if (!confirm(soru)) return;
+    if (!await onayIste(soru, $dugme.data('onay-dugme') || 'Sil')) return;
 
     $dugme.prop('disabled', true);                       // çift tıklamayı engelle
     $.ajax({ url: $dugme.data('url'), method: 'POST' })

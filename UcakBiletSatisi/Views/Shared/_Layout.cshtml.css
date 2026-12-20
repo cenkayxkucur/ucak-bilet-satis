@@ -1,3 +1,3 @@
 ﻿/* Layout'a özel (CSS isolation) stiller. Proje şablonundan gelen kurallar bilerek kaldırıldı:
    ".footer { position: absolute; bottom: 0 }" footer'ı uzun sayfalarda içeriğin üstüne bindiriyordu.
-   Sitenin tüm stilleri wwwroot/css/site.css'te. */
+   Footer'ın sayfa altında durması site.css'teki flex düzeniyle sağlanıyor. Sitenin tüm stilleri wwwroot/css/site.css'te. */

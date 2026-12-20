@@ -5,6 +5,8 @@
 -- Şifreler düz metin DEĞİL: yalnızca BCrypt özetleri (pgcrypto ile bir kez üretildi).
 -- Demo şifresi raporun "Demo hesapları" ekinde; bu dosyada yok.
 -- Tarihler CURRENT_DATE'e göre: seed hangi gün çalışırsa uçuşlar ileride kalır.
+-- INSERT ... SELECT'lerde ORDER BY var: JOIN satırları rastgele sırada döndürebilir; sıra sabit
+-- olunca id'ler her kurulumda aynı çıkar (ör. musteri2'nin bileti hep id 3; demo adresleri değişmez).
 -- =====================================================================
 
 BEGIN;
@@ -28,7 +30,8 @@ FROM (VALUES
     ('Ayşe Müşteri',      'musteri1@ucakbilet.test', 'Musteri',  '$2a$11$MjHIAuASUrbXOVHg/zDZFefrMZvBK1qrUG9t4rzLmUKyiHDxl4rUa'),
     ('İlker Müşteri',     'musteri2@ucakbilet.test', 'Musteri',  '$2a$11$NKvTv/4xp34ie04Clwm7/.zPele5iWlOYjbdckRaVnvgRX8f01u2O')
 ) AS v(ad_soyad, email, rol, hash)
-JOIN roller r ON r.ad = v.rol;
+JOIN roller r ON r.ad = v.rol
+ORDER BY r.id, v.email;                      -- id: admin 1, personel 2, musteri1 3, musteri2 4
 
 -- ---------------------------------------------------------------------
 -- HAVAYOLLARI (IATA kodu 2 karakter)
@@ -68,7 +71,8 @@ FROM (VALUES
     ('TK11',   'TK', 'Airbus A330',    'İstanbul', 'New York', CURRENT_DATE + 5, TIME '13:00', INTERVAL '11 hours',          32000.00, 14000.00)
 ) AS v(kod, iata, ucak, kalkis, varis, gun, saat, sure, bf, ef)
 JOIN havayollari  h ON h.iata_kodu = v.iata
-JOIN ucak_tipleri t ON t.ad        = v.ucak;
+JOIN ucak_tipleri t ON t.ad        = v.ucak
+ORDER BY v.gun + v.saat;                     -- id'ler kalkış sırasıyla
 
 -- ---------------------------------------------------------------------
 -- KOLTUKLAR: her uçuş için tek kaynak fonksiyon (01_schema.sql)
@@ -92,7 +96,8 @@ FROM (VALUES
 ) AS v(no, email, kod, sira, harf, yolcu, tc)
 JOIN kullanicilar k  ON k.email     = v.email
 JOIN ucuslar      u  ON u.ucus_kodu = v.kod
-JOIN koltuklar    ko ON ko.ucus_id  = u.id AND ko.sira_no = v.sira AND ko.harf = v.harf;
+JOIN koltuklar    ko ON ko.ucus_id  = u.id AND ko.sira_no = v.sira AND ko.harf = v.harf
+ORDER BY v.no;                               -- UBDEMO000001 → id 1 … UBDEMO000003 → id 3
 
 -- ---------------------------------------------------------------------
 -- SORULAR: biri cevaplanmış (SSS'de görünür), biri bekliyor (Personel paneli)
@@ -107,7 +112,8 @@ FROM (VALUES
      'Seçtiğim koltuğu satın aldıktan sonra değiştirebilir miyim?', NULL)
 ) AS v(soran, cevaplayan, soru, cevap)
 JOIN      kullanicilar k ON k.email = v.soran
-LEFT JOIN kullanicilar c ON c.email = v.cevaplayan;   -- LEFT: cevaplayan yoksa satır kaybolmasın
+LEFT JOIN kullanicilar c ON c.email = v.cevaplayan    -- LEFT: cevaplayan yoksa satır kaybolmasın
+ORDER BY v.soran;
 
 COMMIT;
 

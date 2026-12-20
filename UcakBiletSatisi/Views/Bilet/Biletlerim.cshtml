@@ -39,10 +39,10 @@ else
                         <a asp-action="Detay" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
                         @if (!b.Gecmis)
                         {
-                            @* site.js'teki genel AJAX silme kodu; data-onay ile soru metni özelleştirildi *@
+                            @* site.js'teki genel AJAX silme kodu; data-onay / data-onay-dugme onay penceresinin metinleri *@
                             <button type="button" class="btn btn-sm btn-outline-danger js-sil" title="İptal et"
                                     data-url="@Url.Action("Iptal", new { id = b.Id })" data-ad="@b.BiletNo"
-                                    data-onay="@b.BiletNo numaralı bilet iptal edilsin mi?">
+                                    data-onay="@b.BiletNo numaralı bilet iptal edilsin mi? Koltuk yeniden satışa açılır." data-onay-dugme="İptal et">
                                 <i class="bi bi-x-circle"></i>
                             </button>
                         }

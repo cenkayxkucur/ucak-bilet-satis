@@ -2,7 +2,10 @@
 html { font-size: 14px; }
 @media (min-width: 768px) { html { font-size: 16px; } }
 
-body { margin-bottom: 0; background-color: #f8f9fa; }
+/* Yapışkan footer: sayfa kısa olsa da footer pencerenin altında durur (main boşluğu doldurur).
+   position: absolute yerine flex; uzun sayfalarda footer içeriğin üstüne binmez. */
+body { margin-bottom: 0; background-color: #f8f9fa; min-height: 100vh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; }
 
 /* ===== NAVBAR ===== */
 .navbar-brand { font-weight: 700; font-size: 1.4rem; letter-spacing: -0.5px; }
